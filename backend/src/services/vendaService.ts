@@ -1448,7 +1448,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
            C.NOMEXX, C.CPFXXX, C.CNPJXX, C.ENDERE, C.BAIRRO, C.CEPXXX,
            C.CELU_1, C.CELU_2, C.TELCOM, C.TELRES, C.EMAILX,
            CIDC.CIDADE AS NOMECIDADE, CIDC.ESTADO AS ESTADO,
-           CP.DESFIN, CP.QTDPAR AS COND_QTDPAR, CP.AVISTA AS COND_AVISTA,
+           CP.DESFIN, CP.QTDPAR AS COND_QTDPAR, CP.AVISTA AS COND_AVISTA, CP.ENTRAD AS COND_ENTRAD,
            CPR.NOME_PROPRIEDADE, CPR.INSCRICAO AS INSCRICAO_PROP,
            CPR.CIDADE AS CIDADE_PROP, CPR.ESTADO AS ESTADO_PROP
     FROM MOVIMENTO_COMPRADOR MC
@@ -1523,7 +1523,20 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
     }
 
     const grupo = grupos.get(chave)!;
-    const parcelas = parcelasPorMovLote[`${r.IDMOVLOTE}_${r.IDCLI}`] || [];
+    const parcelasGravadas: any[] = parcelasPorMovLote[`${r.IDMOVLOTE}_${r.IDCLI}`] || [];
+    // Sinal/1ª parcela (à vista, à vista com desconto, entrada do Plano Safra,
+    // 01/24 e 02/24...) vence sempre no dia do leilão na fatura unificada: o
+    // escritório às vezes digita na venda a data em que o comprador combinou
+    // pagar (ex.: 04/12, 05/12) e isso espalhava o "primeiro vencimento" em
+    // várias linhas no totalizador — a Knorr quer tudo junto no 1º vencimento
+    // (chamado Knorr, dez/2026, fatura de vendedor do 10º Dom Amado).
+    // Exceção, igual ao gerarParcelas: condição à vista sem entrada e com mais
+    // de uma parcela (ex.: 30/60/90) tem a 1ª parcela 1 mês depois de propósito.
+    const datleiBr = r.DATLEI ? new Date(r.DATLEI).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : null;
+    const sinalVenceNoLeilao = !(r.COND_AVISTA === 'S' && r.COND_ENTRAD !== 'S' && parcelasGravadas.length > 1);
+    const parcelas = (datleiBr && sinalVenceNoLeilao)
+      ? parcelasGravadas.map(p => p.pripar === 'S' ? { ...p, datven: datleiBr } : p)
+      : parcelasGravadas;
     const qtdparCond = r.COND_QTDPAR != null ? Number(r.COND_QTDPAR) : parcelas.length;
     const valorOriginal = r.VALORORIGINAL || 0;
     const valorPagar     = r.VALORPAGAR    || 0;
