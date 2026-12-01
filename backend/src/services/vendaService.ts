@@ -901,7 +901,9 @@ async function gerarParcelasSemProtecao(p: GerarParcelasParams): Promise<void> {
   const avista  = cond.AVISTA === 'S';
   const invert  = cond.INVERT === 'S';
   const safrax  = cond.SAFRAX === 'S';
-  const descon  = parseFloat(cond.DESCON) || 0;
+  // DESCON é VARCHAR gravado no formato brasileiro ("22,50") — parseFloat direto
+  // cortaria na vírgula e aplicaria 22% em vez de 22,5%.
+  const descon  = parseFloat(String(cond.DESCON ?? '').replace(',', '.')) || 0;
   const entrad  = cond.ENTRAD === 'S';
 
   // Quantas parcelas de fato têm valor (PARC01..15) — usado abaixo pra detectar

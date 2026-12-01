@@ -2224,7 +2224,7 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
                       {condicaoSel.avista === 'S' && ' À vista ·'}
                       {condicaoSel.safrax === 'S' && ' Plano Safra ·'}
                       {condicaoSel.invert === 'S' && ' Livre ·'}
-                      {condicaoSel.descon > 0 && ` Desconto ${condicaoSel.descon}% ·`}
+                      {Number(String(condicaoSel.descon ?? '').replace(',', '.')) > 0 && ` Desconto ${condicaoSel.descon}% ·`}
                       {` ${condicaoSel.qtdpar} parcelas`}
                     </span>
                   }

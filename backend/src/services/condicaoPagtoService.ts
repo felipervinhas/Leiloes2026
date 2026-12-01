@@ -37,9 +37,13 @@ export async function buscarCondicaoPorId(id: number): Promise<CondicaoPagto | n
 type ParcKey = keyof Omit<CondicaoPagto, 'id'>;
 const PARC_KEYS = Array.from({ length: 15 }, (_, i) => `parc${String(i + 1).padStart(2, '0')}`) as ParcKey[];
 
+// PARCxx vazia grava '0', nunca NULL: o GerarParcelas do Delphi (Macedo ainda gera
+// parcelamento por lá) testa `PARCxx.AsString <> '0'`, e NULL vira '' — ele tenta criar
+// uma parcela fantasma sem data/valor para cada PARCxx NULL e a geração inteira falha.
 function bindParcelas(req: sql.Request, d: Omit<CondicaoPagto, 'id'>) {
   for (const key of PARC_KEYS) {
-    req.input(key, sql.VarChar, (d[key] as string) || null);
+    const v = d[key] == null ? '' : String(d[key]).trim();
+    req.input(key, sql.VarChar, v || '0');
   }
 }
 
