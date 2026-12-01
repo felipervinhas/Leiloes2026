@@ -318,12 +318,18 @@ function paginaFatura(
     return a.datven.localeCompare(b.datven);
   });
 
-  // Nº da parcela: quando caem na mesma data parcelas de condições diferentes
-  // (ex.: 01/1, 01/3 e 02/24 na fatura de vendedor), os números vão lado a
-  // lado separados por vírgula — empilhados um por linha estouravam a altura
-  // da linha (chamado Knorr; mostrar só "4 parc." o cliente não aprovou).
-  const numeroParcela = (p: typeof parcelasAgrupadas[0]) =>
-    Array.from(p.numeros).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ');
+  // Nº do vencimento. Com uma condição só (cada data tem um número), mostra o
+  // número real da parcela (02/24), o mesmo do boleto. Quando a fatura mistura
+  // condições diferentes (fatura de vendedor: à vista, Plano Safra, 24x...),
+  // os números das condições não dizem nada juntos ("01/1, 01/2, 01/3, 02/24"
+  // na mesma linha confundia o vendedor — chamado Knorr, dez/2026; "N parc." e
+  // uma linha por número também foram recusados), então numera os próprios
+  // vencimentos da fatura: 01/14, 02/14...
+  const misturaCondicoes = parcelasAgrupadas.some(p => p.numeros.size > 1);
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const numeroParcela = (p: typeof parcelasAgrupadas[0]) => misturaCondicoes
+    ? `${pad2(parcelasAgrupadas.indexOf(p) + 1)}/${pad2(parcelasAgrupadas.length)}`
+    : Array.from(p.numeros).join(', ');
 
   const linhasParc: (typeof parcelasAgrupadas[0] | null)[][] = [];
   for (let i = 0; i < parcelasAgrupadas.length; i += 3) {
@@ -473,7 +479,7 @@ function paginaFatura(
       {parcelasAgrupadas.length > 0 && (
         <View style={s.parcelasBox}>
           <Text style={{ fontSize: 5.5, color: MEDIO, padding: '2 4', fontStyle: 'italic' }}>
-            Valores somados de todos os lotes com vencimento na mesma data
+            Valores somados de todos os lotes com vencimento na mesma data{misturaCondicoes ? ' · Nº = ordem do vencimento nesta fatura' : ''}
           </Text>
           <View style={s.parcelasHeader}>
             {[0, 1, 2].map(c => (
@@ -490,7 +496,7 @@ function paginaFatura(
                 <View key={ci} style={[s.cGrupo, ci > 0 ? s.cGrupoSep : {}]}>
                   {p ? (
                     <View style={{ flexDirection: 'row', flex: 1 }}>
-                      <View style={s.cNumP}><Text style={[p.temSinal ? s.tdPBold : s.tdP, p.numeros.size > 1 ? { fontSize: 6 } : {}]}>{numeroParcela(p)}</Text></View>
+                      <View style={s.cNumP}><Text style={[p.temSinal ? s.tdPBold : s.tdP, !misturaCondicoes && p.numeros.size > 1 ? { fontSize: 6 } : {}]}>{numeroParcela(p)}</Text></View>
                       <View style={s.cDatP}><Text style={p.temSinal ? s.tdPBold : s.tdP}>{p.datven || '—'}</Text></View>
                       <View style={s.cVlrP}><Text style={p.temSinal ? s.tdPBold : s.tdPRight}>{fmtR(p.vlrpar)}</Text></View>
                     </View>
