@@ -7,6 +7,7 @@ import { executarMigracao } from './config/migracao';
 import routes from './routes';
 import { errorHandler } from './middleware/errorHandler';
 import { iniciarFilaWhatsapp } from './services/whatsapp/filaWorker';
+import { iniciarRotinaMiniaturas } from './services/miniaturaWorker';
 
 dotenv.config();
 
@@ -51,6 +52,7 @@ async function start() {
     await getPool();
     await executarMigracao();
     iniciarFilaWhatsapp();
+    iniciarRotinaMiniaturas();
     app.listen(PORT, () => {
       console.log(`API rodando em http://localhost:${PORT}`);
     });

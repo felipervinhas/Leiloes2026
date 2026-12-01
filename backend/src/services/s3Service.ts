@@ -1,4 +1,5 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand, CopyObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand, CopyObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { CACHE_MINIATURA, gerarWebp, keyMiniatura, larguraMiniatura } from '../utils/miniatura';
 import { getPool } from '../config/database';
 import { getBanco } from '../config/bancoContext';
 
@@ -39,14 +40,54 @@ export function s3PublicUrl(bucket: string, key: string): string {
 
 export async function uploadS3(key: string, buffer: Buffer, mimetype: string): Promise<string> {
   const bucket = await resolveBucket();
-  await s3.send(new PutObjectCommand({
+  const enviado = await s3.send(new PutObjectCommand({
     Bucket: bucket,
     Key: key,
     Body: buffer,
     ContentType: mimetype,
   }));
   uploadedAt.set(key, Date.now());
+  // A foto já foi salva: falha na miniatura só vai pro log (o site usa a original e a rotina refaz depois)
+  if (larguraMiniatura(key)) {
+    await salvarMiniatura(bucket, key, buffer, enviado.ETag ?? '').catch((err) =>
+      console.error(`[Miniatura] falha ao gerar ${key}:`, err?.message || err)
+    );
+  }
   return s3PublicUrl(bucket, key);
+}
+
+/**
+ * Grava thumb/<key>.webp. Guarda o ETag da original nos metadados: é assim que a rotina de
+ * miniaturas sabe que a foto foi trocada (pelo Delphi, que não gera miniatura) e refaz.
+ */
+export async function salvarMiniatura(bucket: string, key: string, original: Buffer, etagOriginal: string): Promise<void> {
+  const largura = larguraMiniatura(key);
+  if (!largura) return;
+  const webp = await gerarWebp(original, largura);
+  await s3.send(new PutObjectCommand({
+    Bucket: bucket,
+    Key: keyMiniatura(key),
+    Body: webp,
+    ContentType: 'image/webp',
+    CacheControl: CACHE_MINIATURA,
+    Metadata: { 'origem-etag': etagOriginal.replace(/"/g, '') },
+  }));
+}
+
+/** ETag e metadados de um objeto, ou null se não existir. */
+export async function cabecalhoS3(bucket: string, key: string): Promise<{ etag: string; metadata: Record<string, string> } | null> {
+  try {
+    const r = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+    return { etag: (r.ETag ?? '').replace(/"/g, ''), metadata: r.Metadata ?? {} };
+  } catch (err: any) {
+    if (err?.$metadata?.httpStatusCode === 404 || err?.name === 'NotFound') return null;
+    throw err;
+  }
+}
+
+export async function lerS3(bucket: string, key: string): Promise<Buffer> {
+  const r = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+  return Buffer.from(await r.Body!.transformToByteArray());
 }
 
 /** Copia um objeto dentro do bucket do tenant; retorna false se a origem não existir. */
@@ -78,6 +119,9 @@ export async function uploadS3SemCache(key: string, buffer: Buffer, mimetype: st
 export async function deletarS3(key: string): Promise<void> {
   const bucket = await resolveBucket();
   await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  if (larguraMiniatura(key)) {
+    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: keyMiniatura(key) })).catch(() => undefined);
+  }
   // Não usar .delete(key) aqui: isso tiraria o "?v=" da URL, fazendo-a voltar
   // pra forma "crua" que o navegador pode ter em cache de uma visita anterior
   // (o nome do arquivo no S3 nunca muda) — a imagem apagada "reaparecia" ao
