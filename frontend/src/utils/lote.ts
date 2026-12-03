@@ -31,6 +31,21 @@ export function labelSBB(especies?: string | null): string {
 }
 
 /**
+ * "Cabeça" é termo de gado (bovinos/ovinos): para equinos o cliente quer
+ * "animal/animais" (Macedo, dez/2026). Já sai no singular/plural certo.
+ */
+export function unidadeAnimal(especies?: string | null, qtd?: number | null): string {
+  const um = qtd != null && Math.abs(Number(qtd)) === 1;
+  if (isEquino(especies)) return um ? 'animal' : 'animais';
+  return um ? 'cabeça' : 'cabeças';
+}
+
+/** Rótulo de média por unidade: "Média/Animal" para equinos, "Média/Cabeça" para os demais. */
+export function labelMediaUnidade(especies?: string | null): string {
+  return isEquino(especies) ? 'Média/Animal' : 'Média/Cabeça';
+}
+
+/**
  * Ordena lotes na mesma sequência configurada na tela de Ordem de Entrada:
  * lotes com "ordem" preenchida vêm primeiro (numericamente), depois os sem
  * ordem (por número do lote). Mesma regra de OrdemEntrada.tsx.

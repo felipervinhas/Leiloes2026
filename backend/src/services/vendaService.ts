@@ -1180,7 +1180,7 @@ export async function dadosFatura(idMov: number) {
 
   const rMov = await pool.request().input('id', sql.Int, idMov).query(`
     SELECT M.ID, M.IDLEILAO, M.CODNOT, M.DATLAN, M.DEFESA,
-           L.LEILAO, L.DATLEI, L.COMCOM, L.COMVEN, L.AVALISTA_OBRIGATORIO,
+           L.LEILAO, L.DATLEI, L.LEILOE, L.COMCOM, L.COMVEN, L.AVALISTA_OBRIGATORIO,
            CIDLEI.CIDADE AS CIDADE_LEILAO, CIDLEI.ESTADO AS ESTADO_LEILAO
     FROM MOVIMENTO M
     LEFT JOIN LEILOES L ON L.ID = M.IDLEILAO
@@ -1263,6 +1263,7 @@ export async function dadosFatura(idMov: number) {
     codnot:   mov.CODNOT,
     datlan:   mov.DATLAN ? new Date(mov.DATLAN).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—',
     leilao:   mov.LEILAO,
+    leiloeiro: mov.LEILOE || undefined,
     datlei:   mov.DATLEI ? new Date(mov.DATLEI).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—',
     cidadeLeilao: mov.CIDADE_LEILAO,
     estadoLeilao: mov.ESTADO_LEILAO,
@@ -1393,6 +1394,7 @@ export interface FaturaUnificadaParte {
 export interface FaturaUnificadaGrupo {
   idLeilao: number;
   leilao?: string;
+  leiloeiro?: string;
   datlei?: string;
   modo: ModoFaturaUnificada;
   // null quando modo='comprador' (o vendedor varia por lote, ver lotes[].nomeContraparte / contrapartes)
@@ -1439,7 +1441,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
            MC.VALORCOMISSAOVENDEDOR, MC.COMISSAOVENDEDOR,
            MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE,
            M.IDLEILAO, M.CODNOT, M.DATLAN,
-           LEI.LEILAO, LEI.DATLEI,
+           LEI.LEILAO, LEI.DATLEI, LEI.LEILOE,
            ML.QTDXXX, ML.CODVEN AS ID_VENDEDOR,
            LO.LOTEXX, LO.DESLOT, LO.RPXXX, LO.SBBXXX, LO.PESOXX, LO.CATEGO,
            R.DESCRICAO AS DESCRICAORACA, R.ESPECIES,
@@ -1509,6 +1511,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
       grupos.set(chave, {
         idLeilao: r.IDLEILAO,
         leilao: r.LEILAO,
+        leiloeiro: r.LEILOE || undefined,
         datlei: r.DATLEI ? new Date(r.DATLEI).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : undefined,
         modo,
         vendedor: modo === 'comprador' ? null : vendedorInfo,

@@ -25,7 +25,7 @@ import { useConfig } from '../context/ConfigContext';
 import { useBanco } from '../context/BancoContext';
 import { useAuth } from '../context/AuthContext';
 import { lerFiltroPersistido, salvarFiltroPersistido } from '../utils/filtroPersistido';
-import { labelRP, labelSBB } from '../utils/lote';
+import { labelRP, labelSBB, labelMediaUnidade } from '../utils/lote';
 
 type Orientacao = 'retrato' | 'paisagem';
 type TipoRelatorio = 'vendas' | 'partes' | 'medias' | 'fatura' | 'seguro' | 'seguroCompradores' | 'relacaoCompradores';
@@ -765,7 +765,7 @@ export default function ConsultaVendas() {
             { title: 'Total Descontos', value: totalDesconto, suffix: 'R$', color: '#ff4d4f' },
             { title: 'Desc. Fidelidade', value: totalDescontoFidelidade, suffix: 'R$', color: '#ff4d4f' },
             { title: 'Valor Líquido',   value: totalLiquido,  suffix: 'R$', color: '#52c41a' },
-            { title: 'Média/Cabeça',    value: mediaGeral,    suffix: 'R$', color: '#722ed1' },
+            { title: labelMediaUnidade(dados[0]?.especies), value: mediaGeral,    suffix: 'R$', color: '#722ed1' },
             ...(mediaKgGeral > 0 ? [{ title: 'Total Kg', value: pesoTotalKg, suffix: 'kg', color: undefined }] : []),
             ...(mediaKgGeral > 0 ? [{ title: 'Média/Kg', value: mediaKgGeral, suffix: 'R$', color: '#722ed1' }] : []),
           ].map(({ title, value, suffix, color }) => (
@@ -817,7 +817,7 @@ export default function ConsultaVendas() {
                     </Text>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <Text style={{ fontSize: 11, color: '#8c8c8c' }}>Média/Cabeça</Text>
+                    <Text style={{ fontSize: 11, color: '#8c8c8c' }}>{labelMediaUnidade(dados[0]?.especies)}</Text>
                     <Text strong style={{ fontSize: 13, color: '#722ed1' }}>
                       R$ {cat.media.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </Text>

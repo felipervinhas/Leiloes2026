@@ -61,7 +61,8 @@ const s = StyleSheet.create({
   docData: { fontSize: 6.5, color: MEDIO, marginTop: 1 },
 
   leilaoBox: {
-    backgroundColor: ESCURO,
+    // Faixa clara com borda: a tarja preta saía escura demais na impressão (Macedo, dez/2026)
+    backgroundColor: '#fff', borderWidth: 0.75, borderColor: '#000',
     borderRadius: 3,
     paddingHorizontal: 8,
     paddingVertical: 5,
@@ -70,9 +71,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  leilaoLabel: { fontSize: 5.5, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.5 },
-  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#fff', marginTop: 1 },
-  leilaoData:  { fontSize: 7.5, color: '#ddd', fontFamily: 'Helvetica-Bold' },
+  leilaoLabel: { fontSize: 5.5, color: '#555', textTransform: 'uppercase', letterSpacing: 0.5 },
+  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#000', marginTop: 1 },
+  leilaoData:  { fontSize: 7.5, color: '#000', fontFamily: 'Helvetica-Bold' },
 
   tabela: { borderWidth: 0.5, borderColor: CINZA, borderRadius: 3, overflow: 'hidden', marginBottom: 8 },
   tHeader: { flexDirection: 'row', backgroundColor: ESCURO, paddingVertical: 3, paddingHorizontal: 5 },

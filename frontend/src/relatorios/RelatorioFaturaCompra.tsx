@@ -1,7 +1,7 @@
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import logotipoLocal from '../assets/LogotipoMacedoLeiloes.png';
 import { fmtDocumento } from '../utils/documento';
-import { labelRP, labelSBB, CATEGORIAS_LOTE } from '../utils/lote';
+import { labelRP, labelSBB, unidadeAnimal, CATEGORIAS_LOTE } from '../utils/lote';
 import { linhaPeso } from './pesoLote';
 import { valorExtenso } from './promissoriaUtils';
 
@@ -17,6 +17,8 @@ export interface FaturaData {
   datlan: string;
   leilao?: string;
   datlei?: string;
+  /** Nome do leiloeiro (LEILOES.LEILOE) */
+  leiloeiro?: string;
   cidadeLeilao?: string;
   estadoLeilao?: string;
   /** 'S' = leilão exige avalista na promissória */
@@ -161,7 +163,8 @@ const s = StyleSheet.create({
 
   // ── Leilão ──
   leilaoBox: {
-    backgroundColor: ESCURO,
+    // Faixa clara com borda: a tarja preta saía escura demais na impressão (Macedo, dez/2026)
+    backgroundColor: '#fff', borderWidth: 0.75, borderColor: '#000',
     borderRadius: 3,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -170,9 +173,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 5,
   },
-  leilaoLabel: { fontSize: 5.5, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.5 },
-  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#fff', marginTop: 1 },
-  leilaoData:  { fontSize: 7.5, color: '#ddd', fontFamily: 'Helvetica-Bold' },
+  leilaoLabel: { fontSize: 5.5, color: '#555', textTransform: 'uppercase', letterSpacing: 0.5 },
+  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#000', marginTop: 1 },
+  leilaoData:  { fontSize: 7.5, color: '#000', fontFamily: 'Helvetica-Bold' },
 
   // ── Duas colunas ──
   duasColunas: { flexDirection: 'row', gap: 6, marginBottom: 5 },
@@ -381,7 +384,7 @@ function SecaoLote({ lote }: { lote: NonNullable<FaturaData['lote']> }) {
       {lote.catego  ? <Text style={s.loteInfo}>Sexo: {CATEGO[lote.catego] || lote.catego}</Text> : null}
       {linhaPeso(lote.pesoxx, lote.pesoLoteTotal, lote.vlrtot) ? <Text style={s.loteInfo}>{linhaPeso(lote.pesoxx, lote.pesoLoteTotal, lote.vlrtot)}</Text> : null}
       <Text style={s.loteInfo}>
-        Qtd: {lote.qtdxxx != null ? Number(lote.qtdxxx).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'} cabeças
+        Qtd: {lote.qtdxxx != null ? Number(lote.qtdxxx).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—'} {unidadeAnimal(lote.especies, lote.qtdxxx)}
       </Text>
     </View>
   );
@@ -613,13 +616,26 @@ function FaturaCompraPDF({ dados, empresa, variante = 'comprador', logoBase64 }:
 
         {/* Leilão */}
         <View style={s.leilaoBox}>
-          <View>
+          <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={s.leilaoLabel}>Leilão</Text>
             <Text style={s.leilaoNome}>{dados.leilao || '—'}</Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={s.leilaoLabel}>Data do Leilão</Text>
-            <Text style={s.leilaoData}>{dados.datlei || '—'}</Text>
+          {/* Leiloeiro, nº da nota e data sempre no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            {dados.leiloeiro ? (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={s.leilaoLabel}>Leiloeiro</Text>
+                <Text style={s.leilaoData}>{dados.leiloeiro}</Text>
+              </View>
+            ) : null}
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={s.leilaoLabel}>Nº Nota</Text>
+              <Text style={s.leilaoData}>{dados.codnot || dados.id}</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={s.leilaoLabel}>Data do Leilão</Text>
+              <Text style={s.leilaoData}>{dados.datlei || '—'}</Text>
+            </View>
           </View>
         </View>
 

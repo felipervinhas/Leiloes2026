@@ -94,6 +94,8 @@ function NotaVendaPagina({ dados, comp, empresa, logoBase64 }: { dados: FaturaDa
           <Text style={s.titulo}>NOTA DE LEILÃO</Text>
           <Text style={s.subTitulo}>{dados.leilao || '—'}</Text>
           <Text style={s.subTitulo}>Nº Nota: {dados.codnot || dados.id}   ·   Data: {dados.datlan}</Text>
+          {/* Leiloeiro no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
+          {dados.leiloeiro ? <Text style={s.subTitulo}>Leiloeiro: {dados.leiloeiro}</Text> : null}
         </View>
       </View>
 

@@ -3,7 +3,7 @@ import { Document, Page, Text, View, StyleSheet, PDFDownloadLink, Image } from '
 import { Button, Radio, Space } from 'antd';
 import { PrinterOutlined } from '@ant-design/icons';
 import logotipoLocal from '../assets/LogotipoMacedoLeiloes.png';
-import { labelRP } from '../utils/lote';
+import { labelRP, labelMediaUnidade } from '../utils/lote';
 import { quebrarTexto } from './quebraTexto';
 
 type Orientacao = 'retrato' | 'paisagem';
@@ -488,7 +488,7 @@ function ConsultaVendasPDF({
           </View>
           <View style={s.resumoSep} />
           <View style={s.resumoItem}>
-            <Text style={s.resumoLabel}>Média/Cabeça</Text>
+            <Text style={s.resumoLabel}>{labelMediaUnidade(vendas[0]?.especies)}</Text>
             <Text style={[s.resumoValor, { color: ESCURO }]}>
               {fmtR(totais.mediaGeral)}
             </Text>
@@ -517,7 +517,7 @@ function ConsultaVendasPDF({
               <Text style={[s.mediaCat, { fontFamily: 'Helvetica-Bold' }]}>Categoria</Text>
               <Text style={[s.mediaQtd, { fontFamily: 'Helvetica-Bold' }]}>Qtd.</Text>
               <Text style={[s.mediaValor, { fontFamily: 'Helvetica-Bold' }]}>Total</Text>
-              <Text style={s.mediaMedia}>Média/Cab.</Text>
+              <Text style={s.mediaMedia}>{labelMediaUnidade(vendas[0]?.especies).replace('Cabeça', 'Cab.')}</Text>
               {totais.mediaKgGeral ? <Text style={s.mediaMedia}>Kg</Text> : null}
               {totais.mediaKgGeral ? <Text style={s.mediaMedia}>Média/Kg</Text> : null}
             </View>

@@ -57,6 +57,7 @@ export interface FaturaUnificadaGrupo {
   idLeilao: number;
   leilao?: string;
   datlei?: string;
+  leiloeiro?: string;
   modo: ModoFaturaUnificada;
   vendedor: {
     id: number; nomexx?: string; cpfxxx?: string; cnpjxx?: string;
@@ -151,7 +152,8 @@ const s = StyleSheet.create({
   docData: { fontSize: 6.5, color: MEDIO, marginTop: 1 },
 
   leilaoBox: {
-    backgroundColor: ESCURO,
+    // Faixa clara com borda: a tarja preta saía escura demais na impressão (Macedo, dez/2026)
+    backgroundColor: '#fff', borderWidth: 0.75, borderColor: '#000',
     borderRadius: 3,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -160,9 +162,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 5,
   },
-  leilaoLabel: { fontSize: 5.5, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.5 },
-  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#fff', marginTop: 1 },
-  leilaoData:  { fontSize: 7.5, color: '#ddd', fontFamily: 'Helvetica-Bold' },
+  leilaoLabel: { fontSize: 5.5, color: '#555', textTransform: 'uppercase', letterSpacing: 0.5 },
+  leilaoNome:  { fontSize: 9, fontFamily: 'Helvetica-Bold', color: '#000', marginTop: 1 },
+  leilaoData:  { fontSize: 7.5, color: '#000', fontFamily: 'Helvetica-Bold' },
 
   duasColunas: { flexDirection: 'row', gap: 6, marginBottom: 5 },
   colBox: { flex: 1, backgroundColor: CLARO, borderRadius: 3, padding: 6, borderColor: CINZA, borderWidth: 0.5 },
@@ -351,13 +353,22 @@ function paginaFatura(
       </View>
 
       <View style={s.leilaoBox}>
-        <View>
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={s.leilaoLabel}>Leilão</Text>
           <Text style={s.leilaoNome}>{grupo.leilao || '—'}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={s.leilaoLabel}>Data do Leilão</Text>
-          <Text style={s.leilaoData}>{grupo.datlei || '—'}</Text>
+        {/* Leiloeiro e data sempre no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {grupo.leiloeiro ? (
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={s.leilaoLabel}>Leiloeiro</Text>
+              <Text style={s.leilaoData}>{grupo.leiloeiro}</Text>
+            </View>
+          ) : null}
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={s.leilaoLabel}>Data do Leilão</Text>
+            <Text style={s.leilaoData}>{grupo.datlei || '—'}</Text>
+          </View>
         </View>
       </View>
 
