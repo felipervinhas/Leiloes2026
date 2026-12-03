@@ -1,4 +1,6 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const pdfParse = require('pdf-parse');
 import { API_URL, BANCO, exigirCredenciais, login, loginUI, selecionarPorDigitacao, selecionarPrimeiraOpcao } from '../helpers';
 
 const COMPRADOR_1 = process.env.E2E_COMPRADOR_1 || 'ALEX JUNIOR SILVA LUNA';
@@ -89,33 +91,60 @@ test('Parcelamento: menu Documentos abre Fatura, Promissória, Nota e Contrato',
     await page.screenshot({ path: 'test-results/vendas-documentos-wizard-rodape.png', fullPage: true });
 
     const abrirItem = async (rotulo: string) => {
-      await botaoDocs.click({ force: true });
+      // o modal anterior precisa ter sumido, senão o clique no botão não abre o menu
+      await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(0, { timeout: 10_000 });
+      const item = page.locator('.ant-dropdown-menu-item:visible', { hasText: rotulo }).first();
+      await expect(async () => {
+        if (!(await item.isVisible())) await botaoDocs.click({ force: true });
+        await item.waitFor({ state: 'visible', timeout: 2000 });
+      }).toPass({ timeout: 20_000 });
       // dispatchEvent no item exato: clique por coordenada durante a animação
       // de abertura do menu às vezes caía no item vizinho
-      const item = page.locator('.ant-dropdown-menu-item:visible', { hasText: rotulo }).first();
-      await item.waitFor({ state: 'visible' });
       await item.dispatchEvent('click');
     };
 
-    // Fatura de Compras → modal com o botão de PDF pronto
+    // Gera o PDF pelo botão do modal e devolve o texto (popup abre o blob:)
+    const textoDoPdf = async (rotuloBotao: string) => {
+      const btn = page.locator(`button:has-text("${rotuloBotao}")`);
+      await expect(btn).toBeEnabled({ timeout: 30_000 });
+      // intercepta o window.open do botão para pegar a URL blob: do PDF
+      await page.evaluate(() => {
+        (window as any).__pdfUrl = null;
+        window.open = ((u?: string | URL) => { (window as any).__pdfUrl = String(u); return null; }) as any;
+      });
+      await btn.click({ force: true });
+      await expect.poll(() => page.evaluate(() => (window as any).__pdfUrl), { timeout: 15_000 }).toMatch(/^blob:/);
+      const bytes: number[] = await page.evaluate(async () =>
+        Array.from(new Uint8Array(await (await fetch((window as any).__pdfUrl)).arrayBuffer())));
+      console.log('PDF', rotuloBotao, bytes.length, 'bytes');
+      return (await pdfParse(Buffer.from(bytes))).text as string;
+    };
+    const fecharModal = async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(0, { timeout: 10_000 });
+    };
+
+    // Fatura de Compras → PDF gerado, sem data/hora de emissão
     await abrirItem('Fatura de Compras');
-    const btnFatura = page.locator('button:has-text("Visualizar / Imprimir Fatura")');
-    await expect(btnFatura).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator('button:has-text("Visualizar / Imprimir Fatura")')).toBeEnabled({ timeout: 30_000 });
     await page.screenshot({ path: 'test-results/vendas-documentos-wizard-fatura.png' });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    const txtFatura = await textoDoPdf('Visualizar / Imprimir Fatura');
+    expect(txtFatura).toContain(`#${movId}`);
+    expect(txtFatura).not.toMatch(/Emiss[ãa]o:|Emitido em|Gerado em/);
+    await fecharModal();
 
     // Promissórias
     await abrirItem('Promissórias');
-    await expect(page.locator('button:has-text("Visualizar / Imprimir Promissória")')).toBeEnabled({ timeout: 30_000 });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    const txtProm = await textoDoPdf('Visualizar / Imprimir Promissória');
+    expect(txtProm.length).toBeGreaterThan(50);
+    expect(txtProm).not.toMatch(/Emiss[ãa]o:|Emitido em|Gerado em/);
+    await fecharModal();
 
     // Nota de Leilão
     await abrirItem('Nota de Leilão');
-    await expect(page.locator('button:has-text("Visualizar / Imprimir Nota de Leilão")')).toBeEnabled({ timeout: 30_000 });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    const txtNota = await textoDoPdf('Visualizar / Imprimir Nota de Leilão');
+    expect(txtNota).not.toMatch(/Emitido em/);
+    await fecharModal();
 
     // Contrato → modal de escolha do modelo, com o comprador da venda
     await abrirItem('Contrato');
