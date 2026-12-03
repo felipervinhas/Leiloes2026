@@ -220,9 +220,9 @@ const s = StyleSheet.create({
 });
 
 function Cabecalho({
-  logoBase64, titulo, subtitulo, dataLeilao, filtrosDesc, agora, contagem,
+  logoBase64, titulo, subtitulo, dataLeilao, filtrosDesc, contagem,
 }: {
-  logoBase64?: string | null; titulo: string; subtitulo?: string; dataLeilao?: string | null; filtrosDesc?: string; agora: string; contagem: number;
+  logoBase64?: string | null; titulo: string; subtitulo?: string; dataLeilao?: string | null; filtrosDesc?: string; contagem: number;
 }) {
   return (
     <View style={s.header} fixed>
@@ -235,7 +235,6 @@ function Cabecalho({
         </View>
       </View>
       <View style={s.headerRight}>
-        <Text style={s.headerDate}>Gerado em: {agora}</Text>
         <Text style={s.headerCount}>
           {contagem} lote{contagem !== 1 ? 's' : ''}
         </Text>
@@ -260,7 +259,6 @@ function MapaSeguroPDF({
   vendas, totais, titulo, empresa, filtrosDesc, logoBase64, orientacao = 'paisagem', pagina = 'ambas',
 }: Props & { orientacao?: Orientacao; pagina?: 'seguradoras' | 'compradores' | 'ambas' }) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const pageSize: any = orientacao === 'paisagem' ? [841.89, 595.28] : 'A4';
   const subtitulo = titulo || 'Todas as vendas';
 
@@ -301,7 +299,7 @@ function MapaSeguroPDF({
       <Page size={pageSize} style={s.page}>
         <Cabecalho
           logoBase64={logoBase64} titulo="Mapa de Seguradoras" subtitulo={subtitulo}
-          dataLeilao={dataLeilao} filtrosDesc={filtrosDesc} agora={agora} contagem={vendas.length}
+          dataLeilao={dataLeilao} filtrosDesc={filtrosDesc} contagem={vendas.length}
         />
 
         <View style={s.resumo}>
@@ -368,7 +366,7 @@ function MapaSeguroPDF({
       <Page size={pageSize} style={s.page}>
         <Cabecalho
           logoBase64={logoBase64} titulo="Mapa de Compradores" subtitulo={subtitulo}
-          dataLeilao={dataLeilao} filtrosDesc={filtrosDesc} agora={agora} contagem={vendas.length}
+          dataLeilao={dataLeilao} filtrosDesc={filtrosDesc} contagem={vendas.length}
         />
 
         <View style={s.tableHeader} fixed>

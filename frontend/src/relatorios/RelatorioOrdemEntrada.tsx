@@ -160,7 +160,6 @@ const fmtPeso = (v?: number) => v ? Number(v).toLocaleString('pt-BR', { maximumF
 
 function OrdemEntradaPDF({ lotes, titulo, empresa, logoBase64, orientacao = 'paisagem', opcoes = OPCOES_ORDEM_PADRAO }: Props & { orientacao?: Orientacao }) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const subtitulo = titulo ? `Ordem de Entrada — ${titulo}` : 'Ordem de Entrada';
   const pageSize: any = orientacao === 'paisagem' ? [841.89, 595.28] : 'A4';
 
@@ -188,7 +187,6 @@ function OrdemEntradaPDF({ lotes, titulo, empresa, logoBase64, orientacao = 'pai
             {infoLeilao ? <Text style={s.headerInfoLeilao}>{infoLeilao}</Text> : null}
           </View>
           <View style={s.headerDireita}>
-            <Text style={s.headerData}>Gerado em: {agora}</Text>
             <Text style={s.headerTotal}>{lotes.length} lote{lotes.length !== 1 ? 's' : ''}</Text>
           </View>
         </View>

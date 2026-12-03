@@ -419,9 +419,17 @@ export default function ContratoEditor({
       {/* Editor */}
       <div style={{ padding: modo === 'html' ? 0 : '12px 16px', minHeight: 400, background: '#fff' }}>
         <style>{`
-          .ProseMirror { outline: none; min-height: 360px; }
-          .ProseMirror p { margin: 0 0 8px; }
+          /* Mesma fonte e largura útil da folha impressa (A4 - 2cm de margem
+             de cada lado = 17cm, Arial 12pt): o que quebra linha na impressão
+             quebra igual aqui, em vez de só aparecer depois no papel. */
+          .ProseMirror {
+            outline: none; min-height: 360px;
+            max-width: 17cm; margin: 0 auto;
+            font-family: Arial, sans-serif; font-size: 12pt; line-height: 1.6; color: #000;
+          }
+          .ProseMirror p { margin: 0 0 8pt; text-align: justify; }
           .ProseMirror h1, .ProseMirror h2, .ProseMirror h3 { margin: 12px 0 6px; }
+          .ProseMirror h1 { font-size: 16pt; } .ProseMirror h2 { font-size: 14pt; } .ProseMirror h3 { font-size: 13pt; }
           .ProseMirror ul, .ProseMirror ol { padding-left: 24px; }
           .ProseMirror img { max-width: 100%; height: auto; }
         `}</style>

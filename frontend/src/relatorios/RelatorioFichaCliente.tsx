@@ -109,7 +109,6 @@ function Campo({ label, valor, largura }: { label: string; valor?: string | null
 
 function FichaClientePDF({ cliente, propriedades, empresa, logoBase64 }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const nascimento = cliente.datnas ? fmtDataUTC(cliente.datnas) : undefined;
 
   return (
@@ -191,7 +190,6 @@ function FichaClientePDF({ cliente, propriedades, empresa, logoBase64 }: Props) 
 
         <View style={s.footer} fixed>
           <Text style={s.footerText}>{nomeEmpresa} — Sistema de Gestão</Text>
-          <Text style={s.footerText}>Gerado em: {agora}</Text>
         </View>
 
       </Page>

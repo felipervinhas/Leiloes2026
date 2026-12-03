@@ -71,7 +71,8 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   docHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  docLogo: { width: 48, height: 48, objectFit: 'contain' },
+  // Retangular: o logo da Macedo é horizontal e num quadrado de 48 saía minúsculo (dez/2026)
+  docLogo: { width: 140, height: 50, objectFit: 'contain' },
   docEmpresa: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: PRETO },
   docHeaderRight: { alignItems: 'flex-end' },
   docTitulo: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: PRETO, letterSpacing: 0.5 },
@@ -141,7 +142,6 @@ function Campo({ label, valor }: { label: string; valor?: string }) {
 
 function RelatorioRelacaoCompradores({ dados, empresa, logoBase64, impressoPor }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <Document title={`Relação de Compradores — ${dados.leilao || ''}`} author={nomeEmpresa}>
@@ -154,7 +154,7 @@ function RelatorioRelacaoCompradores({ dados, empresa, logoBase64, impressoPor }
           </View>
           <View style={s.docHeaderRight}>
             <Text style={s.docTitulo}>RELAÇÃO DE COMPRADORES</Text>
-            <Text style={s.docData}>Emissão: {agora}{impressoPor ? `   ·   Impresso por: ${impressoPor}` : ''}</Text>
+            {impressoPor ? <Text style={s.docData}>Impresso por: {impressoPor}</Text> : null}
           </View>
         </View>
 

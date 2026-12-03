@@ -271,7 +271,6 @@ function CardCliente({ cliente: c, index }: { cliente: ClienteCompleto; index: n
 
 function RelatorioClientesPDF({ clientes, titulo = 'Relatório de Clientes', empresa, logo, logoUrl, orientacao = 'retrato' }: Props & { orientacao?: Orientacao }) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const pageSize: any = orientacao === 'paisagem' ? [841.89, 595.28] : 'A4';
 
   return (
@@ -285,7 +284,6 @@ function RelatorioClientesPDF({ clientes, titulo = 'Relatório de Clientes', emp
             <Text style={s.docHeaderSub}>{titulo}</Text>
           </View>
           <View style={s.docHeaderDireita}>
-            <Text style={s.docHeaderData}>Gerado em: {agora}</Text>
             <Text style={s.docHeaderTotal}>{clientes.length} cliente{clientes.length !== 1 ? 's' : ''} selecionado{clientes.length !== 1 ? 's' : ''}</Text>
           </View>
         </View>

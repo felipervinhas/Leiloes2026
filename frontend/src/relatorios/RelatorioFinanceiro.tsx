@@ -72,7 +72,6 @@ export function RelatorioFinanceiroPDF({ titulo, subtitulo, empresa, logoBase64,
               {empresa ? <Text style={s.sub}>{empresa}</Text> : null}
             </View>
           </View>
-          <Text style={s.data}>Emitido em {new Date().toLocaleString('pt-BR')}</Text>
         </View>
 
         {resumo?.length ? (

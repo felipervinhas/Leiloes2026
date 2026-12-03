@@ -111,7 +111,6 @@ const s = StyleSheet.create({
 
 function MediasLeilaoPDF({ titulo, empresa, filtrosDesc, logoBase64, totais, dataLeilao }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const subtitulo = titulo || 'Todos os leilões';
   const dataLeilaoFmt = fmtData(dataLeilao);
   const medias = totais.mediasCategoria || [];
@@ -130,9 +129,6 @@ function MediasLeilaoPDF({ titulo, empresa, filtrosDesc, logoBase64, totais, dat
               <Text style={s.headerSub}>{subtitulo}{dataLeilaoFmt ? `   ·   Data do Leilão: ${dataLeilaoFmt}` : ''}</Text>
               {filtrosDesc ? <Text style={s.headerFiltro}>Filtros: {filtrosDesc}</Text> : null}
             </View>
-          </View>
-          <View style={s.headerRight}>
-            <Text style={s.headerData}>Gerado em: {agora}</Text>
           </View>
         </View>
 

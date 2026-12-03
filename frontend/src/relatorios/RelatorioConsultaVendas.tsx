@@ -322,7 +322,6 @@ function ConsultaVendasPDF({
   vendas, totais, titulo, empresa, filtrosDesc, logoBase64, colunasVisiveis, orientacao = 'paisagem',
 }: Props & { orientacao?: Orientacao }) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const pageSize: any = orientacao === 'paisagem' ? [841.89, 595.28] : 'A4';
   // Sem filtro de leilão (ex.: só o comprador), os lotes podem ser de vários
   // leilões — aí eles saem agrupados por leilão; com um leilão só, ele vai pro título.
@@ -403,7 +402,6 @@ function ConsultaVendasPDF({
             </View>
           </View>
           <View style={s.headerRight}>
-            <Text style={s.headerDate}>Gerado em: {agora}</Text>
             <Text style={s.headerCount}>
               {vendas.length} lote{vendas.length !== 1 ? 's' : ''}
             </Text>

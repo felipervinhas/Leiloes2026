@@ -31,7 +31,8 @@ const s = StyleSheet.create({
   page: { fontFamily: 'Helvetica', fontSize: 8, color: ESCURO, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 40 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10, paddingBottom: 8, borderBottomColor: PRETO, borderBottomWidth: 1 },
   headerEsq: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 48, height: 48, objectFit: 'contain' },
+  // Retangular: o logo da Macedo é horizontal e num quadrado de 48 saía minúsculo (dez/2026)
+  logo: { width: 140, height: 50, objectFit: 'contain' },
   empresa: { fontSize: 11, fontFamily: 'Helvetica-Bold', color: PRETO },
   headerDir: { alignItems: 'flex-end' },
   titulo: { fontSize: 14, fontFamily: 'Helvetica-Bold', color: PRETO, letterSpacing: 1 },
@@ -79,7 +80,6 @@ const s = StyleSheet.create({
 
 function NotaVendaPagina({ dados, comp, empresa, logoBase64 }: { dados: FaturaData; comp: FaturaData['compradores'][0]; empresa: string; logoBase64?: string | null }) {
   const lote  = dados.lote;
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const totalParcelas = comp.parcelas.reduce((a, p) => a + (p.vlrpar ?? 0), 0);
   const totalValor = comp.valorPagar ?? totalParcelas;
 
@@ -200,7 +200,6 @@ function NotaVendaPagina({ dados, comp, empresa, logoBase64 }: { dados: FaturaDa
 
       <View style={s.footer} fixed>
         <Text style={s.footerText}>{empresa}</Text>
-        <Text style={s.footerText}>Emitido em {agora}</Text>
       </View>
     </Page>
   );

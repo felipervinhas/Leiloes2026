@@ -47,7 +47,8 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   headerEsq: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logo: { width: 48, height: 48, objectFit: 'contain' },
+  // Retangular: o logo da Macedo é horizontal e num quadrado de 48 saía minúsculo (dez/2026)
+  logo: { width: 140, height: 50, objectFit: 'contain' },
   empresa: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: PRETO },
   empresaSub: { fontSize: 6, color: MEDIO, marginTop: 1 },
   headerDir: { alignItems: 'flex-end' },
@@ -209,7 +210,6 @@ function InfoItem({ label, value, style }: { label: string; value?: string | nul
 
 function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   // Uma página por comprador (caso haja múltiplos compradores)
   return (
@@ -237,7 +237,6 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
               <View style={s.headerDir}>
                 <Text style={s.docTitulo}>NOTA PROMISSÓRIA ÚNICA - VINCULADA À NOTA DE LEILÃO</Text>
                 <Text style={s.docNota}>Nota de Leilão Nº {dados.codnot || String(dados.id)}</Text>
-                <Text style={s.docData}>Emitido em {agora}</Text>
               </View>
             </View>
 
@@ -445,7 +444,6 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
             {/* ── RODAPÉ ── */}
             <View style={s.footer} fixed>
               <Text style={s.footerText}>{nomeEmpresa} — Nota de Leilão Nº {dados.codnot || dados.id}</Text>
-              <Text style={s.footerText}>Emitido em {agora}</Text>
               <Text
                 style={s.footerText}
                 render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`}

@@ -145,7 +145,8 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   docHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  docLogo: { width: 48, height: 48, objectFit: 'contain' },
+  // Retangular: o logo da Macedo é horizontal e num quadrado de 48 saía minúsculo (dez/2026)
+  docLogo: { width: 140, height: 50, objectFit: 'contain' },
   docEmpresa: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: PRETO },
   docHeaderRight: { alignItems: 'flex-end' },
   docTitulo: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: PRETO, letterSpacing: 0.5 },
@@ -273,7 +274,7 @@ function docContraparte(p: { cpfxxx?: string; cnpjxx?: string }) {
 }
 
 function paginaFatura(
-  grupo: FaturaUnificadaGrupo, index: number, nomeEmpresa: string, agora: string,
+  grupo: FaturaUnificadaGrupo, index: number, nomeEmpresa: string,
   logoBase64?: string | null, colunasVisiveis?: string[],
 ) {
   const comp = grupo.comprador;
@@ -348,7 +349,7 @@ function paginaFatura(
         </View>
         <View style={s.docHeaderRight}>
           <Text style={s.docTitulo}>FATURA UNIFICADA</Text>
-          <Text style={s.docData}>{grupo.lotes.length} lote{grupo.lotes.length !== 1 ? 's' : ''}   ·   Emissão: {agora}</Text>
+          <Text style={s.docData}>{grupo.lotes.length} lote{grupo.lotes.length !== 1 ? 's' : ''}</Text>
         </View>
       </View>
 
@@ -600,11 +601,10 @@ function paginaFatura(
 
 function RelatorioFaturaUnificada({ grupos, empresa, logoBase64, colunasVisiveis }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <Document title="Fatura Unificada" author={nomeEmpresa}>
-      {grupos.map((grupo, i) => paginaFatura(grupo, i, nomeEmpresa, agora, logoBase64, colunasVisiveis))}
+      {grupos.map((grupo, i) => paginaFatura(grupo, i, nomeEmpresa, logoBase64, colunasVisiveis))}
     </Document>
   );
 }

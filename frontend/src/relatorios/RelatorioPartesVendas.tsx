@@ -37,6 +37,7 @@ export interface VendaPartesPDF {
   // Propriedade (comprador)
   nomePropriedade?: string;
   inscricao?: string;
+  codigoPropriedade?: string;
   localidade?: string;
   cidadePropriedade?: string;
   estadoPropriedade?: string;
@@ -292,7 +293,7 @@ function ColunaComprador({ v }: { v: VendaPartesPDF }) {
   const ende = linhaEndereco(v.endereComprador, v.bairroComprador);
   const cid  = linhaCidadeEstado(v.cidadeComprador, v.estadoComprador, v.cepComprador);
   const tel  = v.celularComprador;
-  const temProp = v.nomePropriedade || v.inscricao || v.localidade || v.cidadePropriedade;
+  const temProp = v.nomePropriedade || v.inscricao || v.codigoPropriedade || v.localidade || v.cidadePropriedade;
   const cidadeProp = [v.cidadePropriedade, v.estadoPropriedade].filter(Boolean).join('/');
   const localProp = [v.localidade?.trim(), cidadeProp].filter(Boolean).join(' — ');
 
@@ -312,6 +313,7 @@ function ColunaComprador({ v }: { v: VendaPartesPDF }) {
           <Text style={s.propLabel}>Propriedade</Text>
           {v.nomePropriedade ? <Text style={s.propText}>{v.nomePropriedade}</Text> : null}
           {v.inscricao ? <Text style={s.propText}>Inscrição Estadual: {v.inscricao}</Text> : null}
+          {v.codigoPropriedade?.trim() ? <Text style={s.propText}>Código da Propriedade: {v.codigoPropriedade.trim()}</Text> : null}
           {/* cidade não depende da localidade: propriedade sem localidade ficava sem cidade */}
           {localProp ? <Text style={s.propText}>{localProp}</Text> : null}
         </>
@@ -324,7 +326,6 @@ function PartesVendasPDF({
   vendas, titulo, empresa, filtrosDesc, logoBase64, orientacao = 'paisagem',
 }: Props & { orientacao?: Orientacao }) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
   const pageSize: any = orientacao === 'paisagem' ? [841.89, 595.28] : 'A4';
   const subtitulo = titulo || 'Partes das Vendas';
   const dataLeilao = fmtData(vendas[0]?.datlei);
@@ -344,7 +345,6 @@ function PartesVendasPDF({
             </View>
           </View>
           <View style={s.headerRight}>
-            <Text style={s.headerDate}>Gerado em: {agora}</Text>
             <Text style={s.headerCount}>
               {vendas.length} lote{vendas.length !== 1 ? 's' : ''}
             </Text>

@@ -145,7 +145,6 @@ function LancesDoc({ lances, leilao, empresa, logoBase64 }: DocProps) {
     });
 
   const totalLances = lances.length;
-  const agora = new Date().toLocaleDateString('pt-BR');
 
   return (
     <Document>
@@ -160,7 +159,6 @@ function LancesDoc({ lances, leilao, empresa, logoBase64 }: DocProps) {
             </View>
           </View>
           <View style={s.headerRight}>
-            <Text style={s.headerDate}>Gerado em {agora}</Text>
             <Text style={s.headerCount}>{totalLances} lance{totalLances !== 1 ? 's' : ''} · {grupos.length} lote{grupos.length !== 1 ? 's' : ''}</Text>
           </View>
         </View>

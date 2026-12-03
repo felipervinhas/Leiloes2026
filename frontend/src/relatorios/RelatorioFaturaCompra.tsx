@@ -154,7 +154,8 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   docHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  docLogo: { width: 48, height: 48, objectFit: 'contain' },
+  // Retangular: o logo da Macedo é horizontal e num quadrado de 48 saía minúsculo (dez/2026)
+  docLogo: { width: 140, height: 50, objectFit: 'contain' },
   docEmpresa: { fontSize: 10, fontFamily: 'Helvetica-Bold', color: PRETO },
   docHeaderRight: { alignItems: 'flex-end' },
   docTitulo: { fontSize: 14, fontFamily: 'Helvetica-Bold', color: PRETO, letterSpacing: 0.5 },
@@ -590,7 +591,6 @@ function TotaisERecibos({ comp, variante }: { comp: FaturaData['compradores'][0]
 
 function FaturaCompraPDF({ dados, empresa, variante = 'comprador', logoBase64 }: Props) {
   const nomeEmpresa = empresa || 'Leilões 2026';
-  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <Document
@@ -609,7 +609,7 @@ function FaturaCompraPDF({ dados, empresa, variante = 'comprador', logoBase64 }:
             <Text style={s.docTitulo}>{TITULO_VARIANTE[variante]}</Text>
             {dados.codnot ? <Text style={s.docNumero}>Boleto Nº {dados.codnot}</Text> : null}
             <Text style={s.docData}>
-              Código #{dados.id}   ·   Emissão: {agora}
+              Código #{dados.id}
             </Text>
           </View>
         </View>
