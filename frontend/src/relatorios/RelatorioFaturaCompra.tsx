@@ -3,6 +3,7 @@ import logotipoLocal from '../assets/LogotipoMacedoLeiloes.png';
 import { fmtDocumento } from '../utils/documento';
 import { labelRP, labelSBB, CATEGORIAS_LOTE } from '../utils/lote';
 import { linhaPeso } from './pesoLote';
+import { valorExtenso } from './promissoriaUtils';
 
 export interface Avalista {
   nome: string;
@@ -229,6 +230,15 @@ const s = StyleSheet.create({
     marginBottom: 3, paddingBottom: 2,
     borderBottomColor: CINZA, borderBottomWidth: 0.5,
   },
+
+  // ── Recibos por extenso (iguais aos da Fatura Unificada) ──
+  reciboBox: {
+    borderColor: PRETO, borderWidth: 0.5, borderRadius: 3,
+    padding: 6, marginBottom: 4,
+  },
+  reciboLabel: { fontSize: 6, color: MEDIO, marginBottom: 2 },
+  reciboNome: { fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: PRETO, marginBottom: 3 },
+  reciboExtenso: { fontSize: 7, color: ESCURO, fontStyle: 'italic' },
 
   // ── Acerto ──
   acertoBox: {
@@ -506,6 +516,71 @@ function SecaoComprador({ comp, index, variante }: { comp: FaturaData['comprador
           </View>
         );
       })()}
+
+      <TotaisERecibos comp={comp} variante={variante} />
+    </View>
+  );
+}
+
+// Totais e recibos por extenso — mesma conta e mesmo visual da Fatura Unificada
+// (dadosFaturaUnificada no backend), para a fatura individual da tela de Vendas
+// não sair sem a entrada e a comissão (chamado MacedoLeiloes #34, dez/2026).
+function TotaisERecibos({ comp, variante }: { comp: FaturaData['compradores'][0]; variante: VarianteFatura }) {
+  const valorOriginal = comp.valorOriginal || 0;
+  const valorPagar    = comp.valorPagar || 0;
+  const primeira      = comp.parcelas.find(p => p.pripar === 'S');
+  const valorSinal    = primeira ? (primeira.vlrpar || 0) : 0;
+  const aVista        = primeira != null && Math.abs(valorSinal - valorPagar) < 0.01;
+  // Acerto Direto não gera parcelas: não vira promissória
+  const promissorias  = comp.parcelas.length > 0 ? valorPagar - valorSinal : 0;
+  const comissao      = comp.valorComissao || 0;
+
+  if (variante === 'vendedor') {
+    const comissaoVen = comp.valorComissaoVendedor || 0;
+    const liquido = valorOriginal - comissaoVen - (comp.valorDesconto || 0) - (comp.valorDescontoFidelidade || 0);
+    return (
+      <View wrap={false} style={s.acertoBox}>
+        <Text style={[s.secLabel, { marginBottom: 6 }]}>Totais</Text>
+        <View style={s.acertoGrid}>
+          <InfoItem label="Total Vendido" value={fmtR(valorOriginal)} />
+          <InfoItem label="Total Comissão do Vendedor" value={fmtR(comissaoVen)} />
+          <InfoItem label="Total Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} />
+          <InfoItem label="Total Líquido ao Vendedor" value={fmtR(liquido)} />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View wrap={false}>
+      <View style={s.acertoBox}>
+        <Text style={[s.secLabel, { marginBottom: 6 }]}>Totais</Text>
+        <View style={s.acertoGrid}>
+          <InfoItem label="Total da Compra" value={fmtR(valorOriginal)} />
+          <InfoItem label="Total Pagto. à Vista" value={fmtR(aVista ? valorPagar : 0)} />
+          <InfoItem label="Total em Promissórias" value={fmtR(promissorias)} />
+          <InfoItem label="Total do Sinal / 1ª Parcela(s)" value={fmtR(valorSinal)} />
+          <InfoItem label="Total da Comissão" value={fmtR(comissao)} />
+          <InfoItem label="Total Desconto p/ Pagto. à Vista" value={fmtR(comp.valorDesconto)} />
+          <InfoItem label="Total Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} />
+        </View>
+      </View>
+      {valorSinal > 0.01 ? (
+        <View style={s.reciboBox}>
+          <Text style={s.reciboLabel}>Recebemos de:</Text>
+          <Text style={s.reciboNome}>{comp.nomexx || '—'}</Text>
+          <Text style={s.reciboLabel}>a quantia de, referente ao pagamento do sinal - 1ª parcela(s):</Text>
+          <Text style={s.reciboExtenso}>{valorExtenso(valorSinal)}</Text>
+        </View>
+      ) : null}
+      {comissao > 0.01 ? (
+        <View style={s.reciboBox}>
+          <Text style={s.reciboLabel}>Recebemos de:</Text>
+          <Text style={s.reciboNome}>{comp.nomexx || '—'}</Text>
+          <Text style={s.reciboLabel}>a quantia de, referente ao pagamento da comissão à leiloeira:</Text>
+          <Text style={s.reciboExtenso}>{valorExtenso(comissao)}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
