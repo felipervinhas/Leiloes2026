@@ -66,46 +66,14 @@ const TITULO_FATURA_VARIANTE: Record<VarianteFatura, string> = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LISTAGEM
+// DOCUMENTOS DA VENDA (Fatura, Promissória, Nota de Leilão, Contrato)
+// Compartilhado entre a Listagem (menu da linha) e o fim do Wizard.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Bancos que pediram para tirar a "Fatura Sindicatos" do menu da venda (MacedoLeiloes, chamado #27)
-const BANCOS_SEM_FATURA_SINDICATO = new Set(['macedoleiloes', 'macedobkp']);
+/** Linha mínima para gerar documentos: id da venda + comprador (contrato). */
+type VendaDoc = { id: number; idcli?: number; nomexx?: string; lotexx?: string; deslot?: string };
 
-const TIPO_BUSCA = [
-  { value: 'todos',     label: 'Todos' },
-  { value: 'codigo',    label: 'Código' },
-  { value: 'boleto',    label: 'Boleto' },
-  { value: 'lote',      label: 'Lote' },
-  { value: 'leilao',    label: 'Leilão' },
-  { value: 'comprador', label: 'Comprador' },
-  { value: 'vendedor',  label: 'Vendedor' },
-];
-
-function Listagem({
-  onNova, onEditar,
-  tipoBusca, setTipoBusca, busca, setBusca, idLeilao, setIdLeilao,
-  leiloes, carregandoLeiloes, buscarLeiloes,
-  dados, setDados, loading, jaBuscou, setJaBuscou, carregar,
-}: {
-  onNova: (leilaoAtual?: { id: number; nome: string }) => void;
-  onEditar: (id: number) => void;
-  tipoBusca: string; setTipoBusca: (v: string) => void;
-  busca: string; setBusca: (v: string) => void;
-  idLeilao: number | undefined; setIdLeilao: (v: number | undefined) => void;
-  leiloes: { value: number; label: string }[]; carregandoLeiloes: boolean; buscarLeiloes: (v: string) => void;
-  dados: any[]; setDados: React.Dispatch<React.SetStateAction<any[]>>;
-  loading: boolean; jaBuscou: boolean; setJaBuscou: (v: boolean) => void;
-  carregar: () => Promise<void>;
-}) {
-  const screens = Grid.useBreakpoint();
-  const isMobile = screens.md === false;
-
-  const { rz: rzV } = useColumnWidths('vendas', {
-    id: 70, defesa: 100, codnot: 100, leilao: 200, datlan: 110,
-    lotexx: 70, deslot: 200, nomexx: 180, nomeVendedor: 180, qtdxxx: 70, vlrpar: 120, vlrtot: 120,
-  });
-
+function useDocumentosVenda() {
   const config = useConfig();
   const { banco } = useBanco();
   const mostraFaturaSindicato = !BANCOS_SEM_FATURA_SINDICATO.has(banco.toLowerCase());
@@ -227,194 +195,6 @@ function Listagem({
     finally { setContratoLoading(false); }
   };
 
-
-  const excluir = async (id: number) => {
-    await api.delete(`/vendas/${id}`);
-    message.success('Venda excluída');
-    carregar();
-  };
-
-  // ── Encaminhamento (status comissão/parcela/contrato/embarque + forma pagto) ──
-  const [encModal, setEncModal] = useState(false);
-  const [encRow, setEncRow]     = useState<any | null>(null);
-  // 'status' = andamento/conclusão; 'financeiro' = conta de destino, datas, forma e resumo
-  const [encTipo, setEncTipo]   = useState<'status' | 'financeiro'>('status');
-
-  // parcelas com destino (daLeiloeira, depende do "Pago para") e o que a conciliação já baixou
-  const [encPagamentos, setEncPagamentos] = useState<PagamentosEnc | null>(null);
-
-  const carregarParcelasEnc = (row: any) =>
-    api.get(`/vendas/${row.id}/pagamentos-encaminhamento`, { params: { idCli: row.idcli } })
-      .then(r => setEncPagamentos(r.data))
-      .catch(() => setEncPagamentos({ parcelas: [], comissao: { pago: 0, dataPago: null } }));
-
-  const abrirEncaminhamento = (row: any, tipo: 'status' | 'financeiro') => {
-    setEncRow(row); setEncTipo(tipo); setEncModal(true); setEncPagamentos(null);
-    if (tipo === 'financeiro') carregarParcelasEnc(row);
-  };
-
-  const atualizarCampoStatus = async (
-    campo: 'stComissao' | 'stParcela' | 'stContrato' | 'stEmbarque',
-    campoApi: 'ST_COMISSAO' | 'ST_PARCELA' | 'ST_CONTRATO' | 'ST_EMBARQUE',
-    valor: string,
-  ) => {
-    if (!encRow) return;
-    await api.put(`/vendas/${encRow.id}/encaminhamento`, { campo: campoApi, valor });
-    setEncRow((r: any) => ({ ...r, [campo]: valor }));
-    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, [campo]: valor } : d));
-    message.success('Encaminhamento atualizado');
-  };
-
-  const atualizarFormaPagtoVenda = async (forma: string) => {
-    if (!encRow) return;
-    await api.put(`/vendas/${encRow.id}/forma-pagamento`, { forma });
-    setEncRow((r: any) => ({ ...r, formaPagamento: forma }));
-    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, formaPagamento: forma } : d));
-    message.success('Forma de pagamento atualizada');
-  };
-
-  // grava só o campo alterado; datas chegam como 'YYYY-MM-DD' (ou null)
-  const atualizarPagamentoParcelas = async (alt: {
-    pagoPara?: string | null; dataPagamentoParcelas?: string | null;
-    pagoParaComissao?: string | null; dataPagamentoComissao?: string | null;
-  }) => {
-    if (!encRow) return;
-    const corpo: Record<string, string | null> = {};
-    if ('pagoPara' in alt) corpo.pagoPara = alt.pagoPara ?? null;
-    if ('pagoParaComissao' in alt) corpo.pagoParaComissao = alt.pagoParaComissao ?? null;
-    if ('dataPagamentoParcelas' in alt) corpo.dataPagamento = alt.dataPagamentoParcelas ?? null;
-    if ('dataPagamentoComissao' in alt) corpo.dataPagamentoComissao = alt.dataPagamentoComissao ?? null;
-    await api.put(`/vendas/${encRow.id}/pagamento-parcelas`, corpo);
-    setEncRow((r: any) => ({ ...r, ...alt }));
-    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, ...alt } : d));
-    if ('pagoPara' in alt && encTipo === 'financeiro') carregarParcelasEnc(encRow);
-    message.success('Encaminhamento atualizado');
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const alvo = e.target as HTMLElement;
-      const emCampo = ['INPUT', 'TEXTAREA'].includes(alvo?.tagName) || alvo?.isContentEditable;
-      if (e.key === 'Insert' && !emCampo && !encModal && !faturaModal && !promissoriaModal && !contratoModal && !notaVendaModal) {
-        e.preventDefault();
-        onNova();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [encModal, faturaModal, promissoriaModal, contratoModal, notaVendaModal]);
-
-  const colunas: any[] = [
-    {
-      title: 'Cód', dataIndex: 'id', ...rzV('id'), fixed: 'left' as const,
-      sorter: (a: any, b: any) => a.id - b.id,
-      render: (v: number) => <Text strong>#{v}</Text>,
-    },
-    {
-      title: 'Status', dataIndex: 'defesa', ...rzV('defesa'),
-      render: (v: string) => v === 'S'
-        ? <Tag color="green">Vendido</Tag>
-        : <Tag color="orange">Pendente</Tag>,
-    },
-    { title: 'Boleto', dataIndex: 'codnot', ...rzV('codnot'), sorter: (a: any, b: any) => sortNumericOuTexto(a.codnot, b.codnot) },
-    { title: 'Leilão', dataIndex: 'leilao', ellipsis: true, ...rzV('leilao'), sorter: (a: any, b: any) => String(a.leilao).localeCompare(String(b.leilao)) },
-    {
-      title: 'Data', dataIndex: 'datlan', ...rzV('datlan'),
-      sorter: (a: any, b: any) => new Date(a.datlan).getTime() - new Date(b.datlan).getTime(),
-      render: fmtData,
-    },
-    { title: 'Lote', dataIndex: 'lotexx', ...rzV('lotexx'), sorter: (a: any, b: any) => sortNumericOuTexto(a.lotexx, b.lotexx) },
-    { title: 'Descrição', dataIndex: 'deslot', ellipsis: true, ...rzV('deslot') },
-    {
-      title: 'Comprador', dataIndex: 'nomexx', ellipsis: true, ...rzV('nomexx'),
-      sorter: (a: any, b: any) => String(a.nomexx).localeCompare(String(b.nomexx)),
-      render: (v: string, row: any) => (
-        // Cliente fictício "DEFESA" (placeholder legado para lotes retirados/não vendidos)
-        v === 'DEFESA' && !row.vlrtot
-          ? <Text type="secondary" italic>Lote não vendido</Text>
-          : (v || '—')
-      ),
-    },
-    {
-      title: 'Vendedor', dataIndex: 'nomeVendedor', ellipsis: true, ...rzV('nomeVendedor'),
-      sorter: (a: any, b: any) => String(a.nomeVendedor || '').localeCompare(String(b.nomeVendedor || '')),
-      render: (v: string) => v || '—',
-    },
-    {
-      title: 'Qtd', dataIndex: 'qtdxxx', ...rzV('qtdxxx'), align: 'right' as const,
-      sorter: (a: any, b: any) => (a.qtdxxx ?? 0) - (b.qtdxxx ?? 0),
-      render: (v: number) => v ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—',
-    },
-    {
-      title: 'Vlr. Parcela', dataIndex: 'vlrpar', ...rzV('vlrpar'), align: 'right' as const,
-      sorter: (a: any, b: any) => (a.vlrpar ?? 0) - (b.vlrpar ?? 0),
-      render: fmt,
-    },
-    {
-      title: 'Vlr. Total', dataIndex: 'vlrtot', ...rzV('vlrtot'), align: 'right' as const,
-      sorter: (a: any, b: any) => (a.vlrtot ?? 0) - (b.vlrtot ?? 0),
-      render: (v: number) => <Text strong>{fmt(v)}</Text>,
-    },
-    {
-      title: 'Encaminhamento', width: 180,
-      render: (_: any, row: any) => (
-        <Space size={4}>
-          {row.stParcela === 'C'  && <Tag color="blue"   style={{ fontSize: 10 }}>Parcelas</Tag>}
-          {row.stComissao === 'C' && <Tag color="purple" style={{ fontSize: 10 }}>Comissão</Tag>}
-          {row.stContrato === 'C' && <Tag color="cyan"   style={{ fontSize: 10 }}>Contrato</Tag>}
-          {row.stEmbarque === 'C' && <Tag color="green"  style={{ fontSize: 10 }}>Embarque</Tag>}
-        </Space>
-      ),
-    },
-    {
-      title: '', width: 90, fixed: 'right' as const,
-      render: (_: any, row: any) => (
-        <Space size={4}>
-          <Tooltip title="Editar">
-            <Button size="small" icon={<EditOutlined />} onClick={() => onEditar(row.id)} />
-          </Tooltip>
-          <Dropdown
-            menu={{
-              items: [
-                {
-                  key: 'documentos', label: 'Documentos', icon: <FileTextOutlined />,
-                  children: [
-                    { key: 'fatura',          label: 'Fatura de Compras',  icon: <FileDoneOutlined />, onClick: () => abrirFatura(row.id) },
-                    { key: 'promissoria',     label: 'Promissórias',       icon: <AuditOutlined />,    onClick: () => abrirPromissoria(row.id) },
-                    { key: 'notaVenda',       label: 'Nota de Leilão',     onClick: () => abrirNotaVenda(row.id) },
-                    ...(mostraFaturaSindicato
-                      ? [{ key: 'faturaSindicato', label: 'Fatura Sindicatos', onClick: () => abrirFatura(row.id, 'sindicato') }]
-                      : []),
-                    { key: 'faturaVendedor',  label: 'Fatura de Vendedor', onClick: () => abrirFatura(row.id, 'vendedor') },
-                    { key: 'contrato',        label: 'Contrato',           onClick: () => abrirContrato(row) },
-                  ],
-                },
-                { key: 'encaminhamento', label: 'Encaminhamentos', icon: <FlagOutlined />, onClick: () => abrirEncaminhamento(row, 'status') },
-                { key: 'encaminhamentoFin', label: 'Encaminhamentos Financeiros', icon: <DollarOutlined />, onClick: () => abrirEncaminhamento(row, 'financeiro') },
-                { type: 'divider' },
-                {
-                  key: 'excluir', label: 'Excluir', icon: <DeleteOutlined />, danger: true,
-                  onClick: () => Modal.confirm({
-                    title: 'Excluir esta venda?',
-                    content: 'Parcelas e compradores também serão excluídos.',
-                    okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar',
-                    onOk: () => excluir(row.id),
-                  }),
-                },
-              ],
-            }}
-          >
-            <Button
-              size="small" icon={<MoreOutlined />}
-              loading={faturaLoading === row.id || promissoriaLoading === row.id || notaVendaLoading === row.id}
-            />
-          </Dropdown>
-        </Space>
-      ),
-    },
-  ];
-
   // Select "escolha o comprador" mostrado só quando o lote foi dividido
   // (compradores.length > 1) — nas vendas normais (1 comprador) não aparece.
   const seletorComprador = (data: FaturaData) => data.compradores.length <= 1 ? null : (
@@ -443,7 +223,21 @@ function Listagem({
     />
   );
 
-  return (
+  const carregandoId = faturaLoading ?? promissoriaLoading ?? notaVendaLoading;
+  const algumModalAberto = faturaModal || promissoriaModal || contratoModal || notaVendaModal;
+
+  const itensDocumentos = (row: VendaDoc) => [
+    { key: 'fatura',          label: 'Fatura de Compras',  icon: <FileDoneOutlined />, onClick: () => abrirFatura(row.id) },
+    { key: 'promissoria',     label: 'Promissórias',       icon: <AuditOutlined />,    onClick: () => abrirPromissoria(row.id) },
+    { key: 'notaVenda',       label: 'Nota de Leilão',     onClick: () => abrirNotaVenda(row.id) },
+    ...(mostraFaturaSindicato
+      ? [{ key: 'faturaSindicato', label: 'Fatura Sindicatos', onClick: () => abrirFatura(row.id, 'sindicato') }]
+      : []),
+    { key: 'faturaVendedor',  label: 'Fatura de Vendedor', onClick: () => abrirFatura(row.id, 'vendedor') },
+    { key: 'contrato',        label: 'Contrato',           onClick: () => abrirContrato(row) },
+  ];
+
+  const modais = (
     <>
       {/* Modal Fatura de Compras */}
       <Modal
@@ -714,6 +508,238 @@ function Listagem({
           </div>
         )}
       </Modal>
+    </>
+  );
+
+  return { itensDocumentos, modais, carregandoId, algumModalAberto };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LISTAGEM
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Bancos que pediram para tirar a "Fatura Sindicatos" do menu da venda (MacedoLeiloes, chamado #27)
+const BANCOS_SEM_FATURA_SINDICATO = new Set(['macedoleiloes', 'macedobkp']);
+
+const TIPO_BUSCA = [
+  { value: 'todos',     label: 'Todos' },
+  { value: 'codigo',    label: 'Código' },
+  { value: 'boleto',    label: 'Boleto' },
+  { value: 'lote',      label: 'Lote' },
+  { value: 'leilao',    label: 'Leilão' },
+  { value: 'comprador', label: 'Comprador' },
+  { value: 'vendedor',  label: 'Vendedor' },
+];
+
+function Listagem({
+  onNova, onEditar,
+  tipoBusca, setTipoBusca, busca, setBusca, idLeilao, setIdLeilao,
+  leiloes, carregandoLeiloes, buscarLeiloes,
+  dados, setDados, loading, jaBuscou, setJaBuscou, carregar,
+}: {
+  onNova: (leilaoAtual?: { id: number; nome: string }) => void;
+  onEditar: (id: number) => void;
+  tipoBusca: string; setTipoBusca: (v: string) => void;
+  busca: string; setBusca: (v: string) => void;
+  idLeilao: number | undefined; setIdLeilao: (v: number | undefined) => void;
+  leiloes: { value: number; label: string }[]; carregandoLeiloes: boolean; buscarLeiloes: (v: string) => void;
+  dados: any[]; setDados: React.Dispatch<React.SetStateAction<any[]>>;
+  loading: boolean; jaBuscou: boolean; setJaBuscou: (v: boolean) => void;
+  carregar: () => Promise<void>;
+}) {
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
+
+  const { rz: rzV } = useColumnWidths('vendas', {
+    id: 70, defesa: 100, codnot: 100, leilao: 200, datlan: 110,
+    lotexx: 70, deslot: 200, nomexx: 180, nomeVendedor: 180, qtdxxx: 70, vlrpar: 120, vlrtot: 120,
+  });
+
+  const docs = useDocumentosVenda();
+
+
+  const excluir = async (id: number) => {
+    await api.delete(`/vendas/${id}`);
+    message.success('Venda excluída');
+    carregar();
+  };
+
+  // ── Encaminhamento (status comissão/parcela/contrato/embarque + forma pagto) ──
+  const [encModal, setEncModal] = useState(false);
+  const [encRow, setEncRow]     = useState<any | null>(null);
+  // 'status' = andamento/conclusão; 'financeiro' = conta de destino, datas, forma e resumo
+  const [encTipo, setEncTipo]   = useState<'status' | 'financeiro'>('status');
+
+  // parcelas com destino (daLeiloeira, depende do "Pago para") e o que a conciliação já baixou
+  const [encPagamentos, setEncPagamentos] = useState<PagamentosEnc | null>(null);
+
+  const carregarParcelasEnc = (row: any) =>
+    api.get(`/vendas/${row.id}/pagamentos-encaminhamento`, { params: { idCli: row.idcli } })
+      .then(r => setEncPagamentos(r.data))
+      .catch(() => setEncPagamentos({ parcelas: [], comissao: { pago: 0, dataPago: null } }));
+
+  const abrirEncaminhamento = (row: any, tipo: 'status' | 'financeiro') => {
+    setEncRow(row); setEncTipo(tipo); setEncModal(true); setEncPagamentos(null);
+    if (tipo === 'financeiro') carregarParcelasEnc(row);
+  };
+
+  const atualizarCampoStatus = async (
+    campo: 'stComissao' | 'stParcela' | 'stContrato' | 'stEmbarque',
+    campoApi: 'ST_COMISSAO' | 'ST_PARCELA' | 'ST_CONTRATO' | 'ST_EMBARQUE',
+    valor: string,
+  ) => {
+    if (!encRow) return;
+    await api.put(`/vendas/${encRow.id}/encaminhamento`, { campo: campoApi, valor });
+    setEncRow((r: any) => ({ ...r, [campo]: valor }));
+    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, [campo]: valor } : d));
+    message.success('Encaminhamento atualizado');
+  };
+
+  const atualizarFormaPagtoVenda = async (forma: string) => {
+    if (!encRow) return;
+    await api.put(`/vendas/${encRow.id}/forma-pagamento`, { forma });
+    setEncRow((r: any) => ({ ...r, formaPagamento: forma }));
+    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, formaPagamento: forma } : d));
+    message.success('Forma de pagamento atualizada');
+  };
+
+  // grava só o campo alterado; datas chegam como 'YYYY-MM-DD' (ou null)
+  const atualizarPagamentoParcelas = async (alt: {
+    pagoPara?: string | null; dataPagamentoParcelas?: string | null;
+    pagoParaComissao?: string | null; dataPagamentoComissao?: string | null;
+  }) => {
+    if (!encRow) return;
+    const corpo: Record<string, string | null> = {};
+    if ('pagoPara' in alt) corpo.pagoPara = alt.pagoPara ?? null;
+    if ('pagoParaComissao' in alt) corpo.pagoParaComissao = alt.pagoParaComissao ?? null;
+    if ('dataPagamentoParcelas' in alt) corpo.dataPagamento = alt.dataPagamentoParcelas ?? null;
+    if ('dataPagamentoComissao' in alt) corpo.dataPagamentoComissao = alt.dataPagamentoComissao ?? null;
+    await api.put(`/vendas/${encRow.id}/pagamento-parcelas`, corpo);
+    setEncRow((r: any) => ({ ...r, ...alt }));
+    setDados(ds => ds.map(d => d.id === encRow.id ? { ...d, ...alt } : d));
+    if ('pagoPara' in alt && encTipo === 'financeiro') carregarParcelasEnc(encRow);
+    message.success('Encaminhamento atualizado');
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement;
+      const emCampo = ['INPUT', 'TEXTAREA'].includes(alvo?.tagName) || alvo?.isContentEditable;
+      if (e.key === 'Insert' && !emCampo && !encModal && !docs.algumModalAberto) {
+        e.preventDefault();
+        onNova();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encModal, docs.algumModalAberto]);
+
+  const colunas: any[] = [
+    {
+      title: 'Cód', dataIndex: 'id', ...rzV('id'), fixed: 'left' as const,
+      sorter: (a: any, b: any) => a.id - b.id,
+      render: (v: number) => <Text strong>#{v}</Text>,
+    },
+    {
+      title: 'Status', dataIndex: 'defesa', ...rzV('defesa'),
+      render: (v: string) => v === 'S'
+        ? <Tag color="green">Vendido</Tag>
+        : <Tag color="orange">Pendente</Tag>,
+    },
+    { title: 'Boleto', dataIndex: 'codnot', ...rzV('codnot'), sorter: (a: any, b: any) => sortNumericOuTexto(a.codnot, b.codnot) },
+    { title: 'Leilão', dataIndex: 'leilao', ellipsis: true, ...rzV('leilao'), sorter: (a: any, b: any) => String(a.leilao).localeCompare(String(b.leilao)) },
+    {
+      title: 'Data', dataIndex: 'datlan', ...rzV('datlan'),
+      sorter: (a: any, b: any) => new Date(a.datlan).getTime() - new Date(b.datlan).getTime(),
+      render: fmtData,
+    },
+    { title: 'Lote', dataIndex: 'lotexx', ...rzV('lotexx'), sorter: (a: any, b: any) => sortNumericOuTexto(a.lotexx, b.lotexx) },
+    { title: 'Descrição', dataIndex: 'deslot', ellipsis: true, ...rzV('deslot') },
+    {
+      title: 'Comprador', dataIndex: 'nomexx', ellipsis: true, ...rzV('nomexx'),
+      sorter: (a: any, b: any) => String(a.nomexx).localeCompare(String(b.nomexx)),
+      render: (v: string, row: any) => (
+        // Cliente fictício "DEFESA" (placeholder legado para lotes retirados/não vendidos)
+        v === 'DEFESA' && !row.vlrtot
+          ? <Text type="secondary" italic>Lote não vendido</Text>
+          : (v || '—')
+      ),
+    },
+    {
+      title: 'Vendedor', dataIndex: 'nomeVendedor', ellipsis: true, ...rzV('nomeVendedor'),
+      sorter: (a: any, b: any) => String(a.nomeVendedor || '').localeCompare(String(b.nomeVendedor || '')),
+      render: (v: string) => v || '—',
+    },
+    {
+      title: 'Qtd', dataIndex: 'qtdxxx', ...rzV('qtdxxx'), align: 'right' as const,
+      sorter: (a: any, b: any) => (a.qtdxxx ?? 0) - (b.qtdxxx ?? 0),
+      render: (v: number) => v ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—',
+    },
+    {
+      title: 'Vlr. Parcela', dataIndex: 'vlrpar', ...rzV('vlrpar'), align: 'right' as const,
+      sorter: (a: any, b: any) => (a.vlrpar ?? 0) - (b.vlrpar ?? 0),
+      render: fmt,
+    },
+    {
+      title: 'Vlr. Total', dataIndex: 'vlrtot', ...rzV('vlrtot'), align: 'right' as const,
+      sorter: (a: any, b: any) => (a.vlrtot ?? 0) - (b.vlrtot ?? 0),
+      render: (v: number) => <Text strong>{fmt(v)}</Text>,
+    },
+    {
+      title: 'Encaminhamento', width: 180,
+      render: (_: any, row: any) => (
+        <Space size={4}>
+          {row.stParcela === 'C'  && <Tag color="blue"   style={{ fontSize: 10 }}>Parcelas</Tag>}
+          {row.stComissao === 'C' && <Tag color="purple" style={{ fontSize: 10 }}>Comissão</Tag>}
+          {row.stContrato === 'C' && <Tag color="cyan"   style={{ fontSize: 10 }}>Contrato</Tag>}
+          {row.stEmbarque === 'C' && <Tag color="green"  style={{ fontSize: 10 }}>Embarque</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: '', width: 90, fixed: 'right' as const,
+      render: (_: any, row: any) => (
+        <Space size={4}>
+          <Tooltip title="Editar">
+            <Button size="small" icon={<EditOutlined />} onClick={() => onEditar(row.id)} />
+          </Tooltip>
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'documentos', label: 'Documentos', icon: <FileTextOutlined />,
+                  children: docs.itensDocumentos(row),
+                },
+                { key: 'encaminhamento', label: 'Encaminhamentos', icon: <FlagOutlined />, onClick: () => abrirEncaminhamento(row, 'status') },
+                { key: 'encaminhamentoFin', label: 'Encaminhamentos Financeiros', icon: <DollarOutlined />, onClick: () => abrirEncaminhamento(row, 'financeiro') },
+                { type: 'divider' },
+                {
+                  key: 'excluir', label: 'Excluir', icon: <DeleteOutlined />, danger: true,
+                  onClick: () => Modal.confirm({
+                    title: 'Excluir esta venda?',
+                    content: 'Parcelas e compradores também serão excluídos.',
+                    okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar',
+                    onOk: () => excluir(row.id),
+                  }),
+                },
+              ],
+            }}
+          >
+            <Button
+              size="small" icon={<MoreOutlined />}
+              loading={docs.carregandoId === row.id}
+            />
+          </Dropdown>
+        </Space>
+      ),
+    },
+  ];
+
+
+  return (
+    <>
+      {docs.modais}
 
       {/* Modal Encaminhamento (status) / Encaminhamento Financeiro */}
       <Modal
@@ -1191,6 +1217,26 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
   const [loadingParc, setLoadingParc] = useState(false);
   const [editingParc, setEditingParc] = useState<{id: number; field: 'datven'|'vlrpar'; value: any}|null>(null);
   const editingValRef = useRef<any>(null);
+
+  // ── documentos (mesmos da listagem) ─────────────────────────────────────
+  const docs = useDocumentosVenda();
+  // Contrato é por comprador: com lote dividido vira um submenu, um por comprador.
+  const itensDocumentosWizard = (() => {
+    if (!movId) return [];
+    const base = (c?: any): VendaDoc => ({
+      id: movId, idcli: c?.idCli, nomexx: c?.nomexx,
+      lotexx: loteDetalhes?.lotexx, deslot: loteDetalhes?.deslot,
+    });
+    const itens: any[] = docs.itensDocumentos(base(compradores[0]));
+    if (compradores.length <= 1) return itens;
+    return itens.map(i => i.key !== 'contrato' ? i : {
+      key: 'contrato', label: 'Contrato',
+      children: compradores.map(c => ({
+        key: `contrato-${c.id}`, label: c.nomexx,
+        onClick: () => docs.itensDocumentos(base(c)).find(x => x.key === 'contrato')?.onClick?.(),
+      })),
+    });
+  })();
 
   // ── inicialização ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -2481,14 +2527,28 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
           })}
 
           <Divider style={{ margin: '16px 0' }} />
-          <Row justify="space-between">
-            <Button icon={<ArrowLeftOutlined />} onClick={() => setStep(2)}>Voltar</Button>
-            <Button type="primary" icon={<CheckCircleOutlined />} onClick={onConcluir}>
-              Concluir
-            </Button>
+          <Row justify="space-between" gutter={[8, 8]}>
+            <Col>
+              <Button icon={<ArrowLeftOutlined />} onClick={() => setStep(2)}>Voltar</Button>
+            </Col>
+            <Col>
+              <Space wrap>
+                {movId && (
+                  <Dropdown menu={{ items: itensDocumentosWizard }} trigger={['click']}>
+                    <Button icon={<FileTextOutlined />} loading={docs.carregandoId === movId}>
+                      Documentos
+                    </Button>
+                  </Dropdown>
+                )}
+                <Button type="primary" icon={<CheckCircleOutlined />} onClick={onConcluir}>
+                  Concluir
+                </Button>
+              </Space>
+            </Col>
           </Row>
         </Card>
       )}
+      {docs.modais}
     </div>
   );
 }
