@@ -343,7 +343,10 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
 
             {/* ── DEMONSTRATIVO DE PARCELAMENTOS (3 colunas) ── */}
             <Text style={s.secLabel}>Demonstrativo de Parcelamentos</Text>
-            <TabelaParcelasBloco parcelas={comp.parcelas} qtdCond={comp.qtdparCond} colunas={3} />
+            {/* 4 colunas: com 3, as 50 parcelas de um 2+2+2+44 ocupavam 17 linhas e o
+                quadro da promissória (wrap=false) ia sozinho para a página 2. A
+                promissória tem que sair numa página só (pedido Macedo, dez/2026). */}
+            <TabelaParcelasBloco parcelas={comp.parcelas} qtdCond={comp.qtdparCond} colunas={4} />
 
             {/* Assinatura do comprador, logo abaixo do demonstrativo de parcelamentos —
                 espaço em branco generoso acima da linha, pra caber a assinatura de fato. */}

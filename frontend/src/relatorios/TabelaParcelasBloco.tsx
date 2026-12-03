@@ -89,7 +89,7 @@ export default function TabelaParcelasBloco({ parcelas, qtdCond, style, colunas 
                   <>
                     <View style={s.cNum}>
                       <Text style={p.pripar === 'S' ? s.tdBold : s.td}>
-                        {p.ordxxx ?? String(li * 4 + gi + 1).padStart(2, '0')}
+                        {p.ordxxx ?? String(li * colunas + gi + 1).padStart(2, '0')}
                       </Text>
                     </View>
                     <View style={s.cData}>
