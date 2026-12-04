@@ -4,6 +4,7 @@ import { valorExtenso } from './promissoriaUtils';
 import { labelRP, labelSBB, CATEGORIAS_LOTE } from '../utils/lote';
 import { quebrarTexto } from './quebraTexto';
 import { linhaPeso } from './pesoLote';
+import { mostrarNomeEmpresaNoCabecalho } from './preferenciasRelatorio';
 
 export type ModoFaturaUnificada = 'par' | 'vendedor' | 'comprador';
 
@@ -58,6 +59,8 @@ export interface FaturaUnificadaGrupo {
   leilao?: string;
   datlei?: string;
   leiloeiro?: string;
+  cidadeLeilao?: string;
+  estadoLeilao?: string;
   modo: ModoFaturaUnificada;
   vendedor: {
     id: number; nomexx?: string; cpfxxx?: string; cnpjxx?: string;
@@ -345,7 +348,7 @@ function paginaFatura(
       <View style={s.docHeader}>
         <View style={s.docHeaderLeft}>
           <Image src={logoBase64 || logotipoLocal} style={s.docLogo} />
-          <Text style={s.docEmpresa}>{nomeEmpresa}</Text>
+          {mostrarNomeEmpresaNoCabecalho() ? <Text style={s.docEmpresa}>{nomeEmpresa}</Text> : null}
         </View>
         <View style={s.docHeaderRight}>
           <Text style={s.docTitulo}>FATURA UNIFICADA</Text>
@@ -357,6 +360,8 @@ function paginaFatura(
         <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={s.leilaoLabel}>Leilão</Text>
           <Text style={s.leilaoNome}>{grupo.leilao || '—'}</Text>
+          {/* Cidade do leilão, como no Delphi */}
+          {grupo.cidadeLeilao ? <Text style={{ fontSize: 7, color: '#333', marginTop: 1 }}>{grupo.cidadeLeilao}{grupo.estadoLeilao ? `/${grupo.estadoLeilao}` : ''}</Text> : null}
         </View>
         {/* Leiloeiro e data sempre no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
         <View style={{ flexDirection: 'row', gap: 16 }}>

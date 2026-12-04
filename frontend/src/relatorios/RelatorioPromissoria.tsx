@@ -8,6 +8,7 @@ import { montarContextoPromissoria } from './promissoriaContext';
 import TabelaParcelasBloco from './TabelaParcelasBloco';
 import { valorExtenso, fmtR, fmtData, CATEGO } from './promissoriaUtils';
 import { linhaPeso } from './pesoLote';
+import { mostrarNomeEmpresaNoCabecalho, tituloPromissoria } from './preferenciasRelatorio';
 
 interface Props {
   dados: FaturaData;
@@ -230,12 +231,12 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
               <View style={s.headerEsq}>
                 <Image src={logoBase64 || logotipoLocal} style={s.logo} />
                 <View>
-                  <Text style={s.empresa}>{nomeEmpresa}</Text>
+                  {mostrarNomeEmpresaNoCabecalho() ? <Text style={s.empresa}>{nomeEmpresa}</Text> : null}
 
                 </View>
               </View>
               <View style={s.headerDir}>
-                <Text style={s.docTitulo}>NOTA PROMISSÓRIA ÚNICA - VINCULADA À NOTA DE LEILÃO</Text>
+                <Text style={s.docTitulo}>{tituloPromissoria()}</Text>
                 <Text style={s.docNota}>Nota de Leilão Nº {dados.codnot || String(dados.id)}</Text>
               </View>
             </View>
@@ -245,6 +246,8 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={s.leilaoLabel}>Leilão</Text>
                 <Text style={s.leilaoNome}>{dados.leilao || '—'}</Text>
+                {/* Cidade do leilão, como no Delphi */}
+                {dados.cidadeLeilao ? <Text style={{ fontSize: 7, color: '#333', marginTop: 1 }}>{dados.cidadeLeilao}{dados.estadoLeilao ? `/${dados.estadoLeilao}` : ''}</Text> : null}
               </View>
               {/* Leiloeiro, nº da nota e data sempre no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
               <View style={{ flexDirection: 'row', gap: 16 }}>

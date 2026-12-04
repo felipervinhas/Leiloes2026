@@ -4,6 +4,7 @@ import { fmtDocumento } from '../utils/documento';
 import { labelRP, labelSBB, unidadeAnimal, CATEGORIAS_LOTE } from '../utils/lote';
 import { linhaPeso } from './pesoLote';
 import { valorExtenso } from './promissoriaUtils';
+import { mostrarNomeEmpresaNoCabecalho } from './preferenciasRelatorio';
 
 export interface Avalista {
   nome: string;
@@ -603,7 +604,7 @@ function FaturaCompraPDF({ dados, empresa, variante = 'comprador', logoBase64 }:
         <View style={s.docHeader}>
           <View style={s.docHeaderLeft}>
             <Image src={logoBase64 || logotipoLocal} style={s.docLogo} />
-            <Text style={s.docEmpresa}>{nomeEmpresa}</Text>
+            {mostrarNomeEmpresaNoCabecalho() ? <Text style={s.docEmpresa}>{nomeEmpresa}</Text> : null}
           </View>
           <View style={s.docHeaderRight}>
             <Text style={s.docTitulo}>{TITULO_VARIANTE[variante]}</Text>
@@ -619,6 +620,8 @@ function FaturaCompraPDF({ dados, empresa, variante = 'comprador', logoBase64 }:
           <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={s.leilaoLabel}>Leilão</Text>
             <Text style={s.leilaoNome}>{dados.leilao || '—'}</Text>
+            {/* Cidade do leilão, como no Delphi */}
+            {dados.cidadeLeilao ? <Text style={{ fontSize: 7, color: '#333', marginTop: 1 }}>{dados.cidadeLeilao}{dados.estadoLeilao ? `/${dados.estadoLeilao}` : ''}</Text> : null}
           </View>
           {/* Leiloeiro, nº da nota e data sempre no cabeçalho, como na Nota de Venda do Delphi (Macedo, dez/2026) */}
           <View style={{ flexDirection: 'row', gap: 16 }}>

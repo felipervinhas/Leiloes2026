@@ -1,12 +1,20 @@
 import { Request, Response } from 'express';
 import axios from 'axios';
-import { buscarConfiguracoes, trocarLogotipo } from '../services/configService';
+import { buscarConfiguracoes, trocarLogotipo, salvarPreferenciasRelatorios } from '../services/configService';
 import { registrarLog } from '../services/logService';
 
 export async function getConfiguracoes(req: Request, res: Response) {
   const config = await buscarConfiguracoes();
   if (!config) return res.status(404).json({ error: 'Configurações não encontradas' });
   res.json(config);
+}
+
+export async function putPreferenciasRelatorios(req: Request, res: Response) {
+  const v = req.body?.nomeEmpresaRelatorios;
+  if (v !== 'S' && v !== 'N') return res.status(400).json({ error: "nomeEmpresaRelatorios deve ser 'S' ou 'N'" });
+  await salvarPreferenciasRelatorios(v);
+  await registrarLog((req as any).usuario, 'Alterar', 'Configurações', 'relatorios');
+  res.json(await buscarConfiguracoes());
 }
 
 export async function getLogoBase64(req: Request, res: Response) {

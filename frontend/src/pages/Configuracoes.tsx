@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Image, Space, Typography, Upload, message } from 'antd';
+import { Button, Card, Image, Space, Switch, Typography, Upload, message } from 'antd';
 import { SettingOutlined, UploadOutlined } from '@ant-design/icons';
 import type { UploadProps } from 'antd';
 import api from '../services/api';
@@ -9,10 +9,24 @@ const { Title, Text, Paragraph } = Typography;
 
 const TAMANHO_MAX = 2 * 1024 * 1024;
 
-/** Configurações do cliente (tenant). Por enquanto: troca do logotipo guardado no bucket S3. */
+/** Configurações do cliente (tenant): logotipo (bucket S3) e preferências dos relatórios em PDF. */
 export default function Configuracoes() {
   const config = useConfig();
   const [enviando, setEnviando] = useState(false);
+  const [salvandoRel, setSalvandoRel] = useState(false);
+
+  const alterarNomeEmpresa = async (mostrar: boolean) => {
+    setSalvandoRel(true);
+    try {
+      await api.put('/configuracoes/relatorios', { nomeEmpresaRelatorios: mostrar ? 'S' : 'N' });
+      message.success(mostrar ? 'O nome da empresa volta a aparecer nos relatórios' : 'Os relatórios passam a mostrar só o logo');
+      config.recarregar?.();
+    } catch (err: any) {
+      message.error(err?.response?.data?.error || 'Erro ao salvar a preferência');
+    } finally {
+      setSalvandoRel(false);
+    }
+  };
 
   const uploadProps: UploadProps = {
     accept: 'image/png,image/jpeg',
@@ -74,6 +88,24 @@ export default function Configuracoes() {
             </Button>
           </Upload>
         </Space>
+      </Card>
+
+      <Card title="Relatórios" style={{ maxWidth: 560, marginTop: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <Switch
+            checked={config.nomeEmpresaRelatorios !== 'N'}
+            loading={salvandoRel}
+            onChange={alterarNomeEmpresa}
+            aria-label="Mostrar o nome da empresa ao lado do logo"
+          />
+          <div>
+            <Text strong>Mostrar o nome da empresa ao lado do logo</Text>
+            <Paragraph type="secondary" style={{ fontSize: 13, margin: '4px 0 0' }}>
+              No cabeçalho das faturas, promissórias, Nota de Leilão, acertos, Relação de
+              Compradores e recibos. Desligue se o seu logotipo já traz o nome da empresa.
+            </Paragraph>
+          </div>
+        </div>
       </Card>
     </>
   );

@@ -17,6 +17,10 @@ export interface Configuracoes {
   controleClientes: string;
   /** 'S' = o Peso do lote é o total do lote; senão é por cabeça (ver utils/pesoLote) */
   pesoLoteTotal: string;
+  /** 'N' = relatórios mostram só o logo, sem o nome da empresa ao lado; senão 'S' */
+  nomeEmpresaRelatorios: string;
+  /** Configuracoes.CODIGO_EMPRESA do Delphi: 1 Macedo, 2 Agenda/LoteRural, 3 Knorr, 4 G2 */
+  codigoEmpresa: number | null;
 }
 
 function delphiColorToCss(cor: string): string {
@@ -61,7 +65,26 @@ export async function buscarConfiguracoes(): Promise<Configuracoes | null> {
     mostrarCotacoes: c.MOSTRAR_COTACOES || 'N',
     controleClientes: c.CONTROLE_CLIENTES || 'N',
     pesoLoteTotal: c.PESO_LOTE_TOTAL === 'S' ? 'S' : 'N',
+    // Coluna criada sob demanda (salvarPreferenciasRelatorios): ausente = mostra o nome
+    nomeEmpresaRelatorios: c.NOME_EMPRESA_RELATORIOS === 'N' ? 'N' : 'S',
+    codigoEmpresa: c.CODIGO_EMPRESA != null ? Number(c.CODIGO_EMPRESA) : null,
   };
+}
+
+/**
+ * Preferências dos relatórios em PDF, por banco. A coluna é nova e não existe
+ * nos bancos antigos: é criada aqui na primeira vez que alguém salva (nullable,
+ * não afeta o Delphi, que não a lê).
+ */
+export async function salvarPreferenciasRelatorios(nomeEmpresaRelatorios: 'S' | 'N'): Promise<void> {
+  const pool = await getPool();
+  await pool.request().query(`
+    IF COL_LENGTH('Configuracoes', 'NOME_EMPRESA_RELATORIOS') IS NULL
+      ALTER TABLE Configuracoes ADD NOME_EMPRESA_RELATORIOS CHAR(1) NULL
+  `);
+  await pool.request()
+    .input('v', nomeEmpresaRelatorios)
+    .query(`UPDATE Configuracoes SET NOME_EMPRESA_RELATORIOS = @v`);
 }
 
 /**

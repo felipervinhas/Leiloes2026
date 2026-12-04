@@ -1395,6 +1395,8 @@ export interface FaturaUnificadaGrupo {
   idLeilao: number;
   leilao?: string;
   leiloeiro?: string;
+  cidadeLeilao?: string;
+  estadoLeilao?: string;
   datlei?: string;
   modo: ModoFaturaUnificada;
   // null quando modo='comprador' (o vendedor varia por lote, ver lotes[].nomeContraparte / contrapartes)
@@ -1442,6 +1444,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
            MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE,
            M.IDLEILAO, M.CODNOT, M.DATLAN,
            LEI.LEILAO, LEI.DATLEI, LEI.LEILOE,
+           CIDLEI.CIDADE AS CIDADE_LEILAO, CIDLEI.ESTADO AS ESTADO_LEILAO,
            ML.QTDXXX, ML.CODVEN AS ID_VENDEDOR,
            LO.LOTEXX, LO.DESLOT, LO.RPXXX, LO.SBBXXX, LO.PESOXX, LO.CATEGO,
            R.DESCRICAO AS DESCRICAORACA, R.ESPECIES,
@@ -1458,6 +1461,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
     FROM MOVIMENTO_COMPRADOR MC
     LEFT JOIN MOVIMENTO M       ON M.ID  = MC.IDMOV
     LEFT JOIN LEILOES LEI       ON LEI.ID = M.IDLEILAO
+    LEFT JOIN CIDADES CIDLEI    ON CIDLEI.ID = LEI.CODCID
     LEFT JOIN MOVIMENTO_LOTE ML ON ML.ID  = MC.IDMOVLOTE
     LEFT JOIN LOTES LO          ON LO.ID  = ML.IDLOTE
     LEFT JOIN RACAS R           ON R.ID   = LO.RACAXX
@@ -1512,6 +1516,8 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
         idLeilao: r.IDLEILAO,
         leilao: r.LEILAO,
         leiloeiro: r.LEILOE || undefined,
+        cidadeLeilao: r.CIDADE_LEILAO || undefined,
+        estadoLeilao: r.ESTADO_LEILAO || undefined,
         datlei: r.DATLEI ? new Date(r.DATLEI).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : undefined,
         modo,
         vendedor: modo === 'comprador' ? null : vendedorInfo,

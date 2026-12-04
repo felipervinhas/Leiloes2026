@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import logotipoLocal from '../assets/LogotipoMacedoLeiloes.png';
+import { mostrarNomeEmpresaNoCabecalho } from './preferenciasRelatorio';
 
 export interface AcertoCompradorPDF {
   idLeilao?: number;
@@ -152,7 +153,7 @@ function RelatorioAcertoComprador({ dados, empresa, logoBase64 }: Props) {
         <View style={s.docHeader}>
           <View style={s.docHeaderLeft}>
             <Image src={logoBase64 || logotipoLocal} style={s.docLogo} />
-            <Text style={s.docEmpresa}>{nomeEmpresa}</Text>
+            {mostrarNomeEmpresaNoCabecalho() ? <Text style={s.docEmpresa}>{nomeEmpresa}</Text> : null}
           </View>
           <View style={s.docHeaderRight}>
             <Text style={s.docTitulo}>ACERTO DE COMPRADOR</Text>

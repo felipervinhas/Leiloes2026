@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import logotipoLocal from '../assets/LogotipoMacedoLeiloes.png';
 import { valorExtenso } from './promissoriaUtils';
+import { mostrarNomeEmpresaNoCabecalho } from './preferenciasRelatorio';
 
 export interface ReciboAvulsoPDF {
   id: number;
@@ -106,7 +107,7 @@ function RelatorioReciboAvulso({ dados, empresa, empresaEndereco, logoBase64 }: 
           <View style={s.headerEsquerda}>
             <Image src={logoBase64 || logotipoLocal} style={s.logo} />
             <View>
-              <Text style={s.empresa}>{nomeEmpresa}</Text>
+              {mostrarNomeEmpresaNoCabecalho() ? <Text style={s.empresa}>{nomeEmpresa}</Text> : null}
               {empresaEndereco ? <Text style={s.empresaEndereco}>{empresaEndereco}</Text> : null}
             </View>
           </View>

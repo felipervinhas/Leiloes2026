@@ -15,7 +15,7 @@ import * as lote from '../controllers/loteController';
 import * as cliente from '../controllers/clienteController';
 import * as clientePropriedade from '../controllers/clientePropriedadeController';
 import * as ocorrenciaCliente from '../controllers/ocorrenciaClienteController';
-import { getConfiguracoes, getLogoBase64, getLogoImagem, uploadLogo } from '../controllers/configController';
+import { getConfiguracoes, getLogoBase64, getLogoImagem, uploadLogo, putPreferenciasRelatorios } from '../controllers/configController';
 import * as upload from '../controllers/uploadController';
 import * as lance from '../controllers/lanceController';
 import * as consultaVendas from '../controllers/consultaVendasController';
@@ -70,6 +70,7 @@ bancoRouter.use('/auth', authRoutes);
 bancoRouter.get('/configuracoes', getConfiguracoes);
 bancoRouter.get('/configuracoes/logo', getLogoBase64);
 bancoRouter.get('/configuracoes/logo-imagem', getLogoImagem);
+bancoRouter.put('/configuracoes/relatorios', putPreferenciasRelatorios);
 
 // Webhook da Meta (WhatsApp): chamado pelos servidores da Meta, sem JWT — a
 // autenticidade é conferida pela assinatura X-Hub-Signature-256 (App Secret).

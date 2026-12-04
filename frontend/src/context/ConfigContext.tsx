@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import api from '../services/api';
 import { useBanco } from './BancoContext';
+import { definirNomeEmpresaRelatorios, definirCodigoEmpresa } from '../relatorios/preferenciasRelatorio';
 import logotipoMacedo from '../assets/LogotipoMacedoLeiloes.png';
 import logotipoKnorr from '../assets/LogotipoKnorrLeiloes.png';
 import logotipoAgenda from '../assets/LogotipoAgendaRemates.png';
@@ -31,6 +32,8 @@ export interface Configuracoes {
   logoBase64: string | null;
   /** 'S' = o Peso do lote é o total do lote (Knorr); senão é por cabeça */
   pesoLoteTotal?: string;
+  /** 'N' = relatórios mostram só o logo, sem o nome da empresa ao lado */
+  nomeEmpresaRelatorios?: string;
   /** Busca de novo configurações e logotipo (ex.: depois de trocar o logo). */
   recarregar?: () => void;
 }
@@ -58,7 +61,12 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!banco) return;
     api.get('/configuracoes')
-      .then(r => setConfig(cfg => ({ ...cfg, ...r.data })))
+      .then(r => {
+        definirNomeEmpresaRelatorios(r.data?.nomeEmpresaRelatorios);
+        // Reserva pelo banco enquanto o backend ainda não devolve codigoEmpresa
+        definirCodigoEmpresa(r.data?.codigoEmpresa ?? (banco.toLowerCase() === 'knorr' ? 3 : null));
+        setConfig(cfg => ({ ...cfg, ...r.data }));
+      })
       .catch(() => {});
     api.get('/configuracoes/logo')
       .then(r => setConfig(cfg => ({ ...cfg, logoBase64: r.data?.logo ?? logoFallbackPorBanco(banco) })))
