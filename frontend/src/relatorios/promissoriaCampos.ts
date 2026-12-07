@@ -65,6 +65,7 @@ export const PROMISSORIA_CAMPOS: CampoDisponivel[] = [
   { grupo: 'Financeiro', key: 'comp.valorComissao', label: 'Valor da Comissão', formato: 'moeda' },
   { grupo: 'Financeiro', key: 'comp.valorDesconto', label: 'Desconto', formato: 'moeda' },
   { grupo: 'Financeiro', key: 'comp.valorDescontoFidelidade', label: 'Desconto Fidelidade', formato: 'moeda' },
+  { grupo: 'Financeiro', key: 'comp.valorCredito', label: 'Crédito', formato: 'moeda' },
   { grupo: 'Financeiro', key: 'comp.valorPagar', label: 'Valor Líquido', formato: 'moeda' },
   { grupo: 'Financeiro', key: 'comp.percen', label: '% do Lote' },
   { grupo: 'Financeiro', key: 'comp.formaPagamento', label: 'Forma de Pagamento' },

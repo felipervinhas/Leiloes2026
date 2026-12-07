@@ -63,6 +63,8 @@ export interface DadosComprador {
   idPisteiro?: number | null;
   tipoDescontoFidelidade?: 'P' | 'V' | null;
   descontoFidelidade?: number;
+  /** Crédito do comprador (R$) abatido da compra, como a Fidelidade (MOVIMENTO_COMPRADOR.VALOR_CREDITO) */
+  valorCredito?: number;
 }
 
 export interface GerarParcelasParams {
@@ -84,6 +86,8 @@ export interface GerarParcelasParams {
   pInvertValor: number;
   pTipoDescontoFidelidade?: 'P' | 'V' | null;
   pDescontoFidelidade?: number;
+  /** Crédito do comprador em R$ (VALOR_CREDITO), abatido depois da Fidelidade */
+  pValorCredito?: number;
 }
 
 // ─── listagem ───────────────────────────────────────────────────────────────
@@ -505,6 +509,15 @@ export async function garantirColunaMovCompPisteiro() {
     )
     ALTER TABLE MOVIMENTO_COMPRADOR ADD ID_PISTEIRO INT NULL
   `);
+  // Crédito do comprador (dez/2026): mesma ideia da Fidelidade, em R$. Coluna nova,
+  // criada sob demanda como a do pisteiro; o Delphi não a lê.
+  await pool.request().query(`
+    IF NOT EXISTS (
+      SELECT * FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_NAME='MOVIMENTO_COMPRADOR' AND COLUMN_NAME='VALOR_CREDITO'
+    )
+    ALTER TABLE MOVIMENTO_COMPRADOR ADD VALOR_CREDITO DECIMAL(18,2) NULL
+  `);
   colunaPisteiroPorBanco.add(banco);
 }
 
@@ -555,6 +568,7 @@ export async function listarCompradores(idMov: number) {
     tipoDescontoFidelidade:  row.TIPO_DESCONTO_FIDELIDADE ?? null,
     descontoFidelidade:      row.DESCONTO_FIDELIDADE,
     valorDescontoFidelidade: row.VALOR_DESCONTO_FIDELIDADE,
+    valorCredito:            Number(row.VALOR_CREDITO) || 0,
   }));
 }
 
@@ -564,6 +578,7 @@ function calcularValoresComprador(
   movLote: MovLoteBase,
   percenPct: number,
   fidelidade?: { tipo: 'P' | 'V' | null; valor: number },
+  credito = 0,
 ) {
   const percen = percenPct / 100;
   const valorOriginal = (movLote.vlrtot + movLote.vlrdes) * percen;
@@ -585,6 +600,10 @@ function calcularValoresComprador(
   valorDescontoFidelidade = Math.min(valorDescontoFidelidade, valorPagar);
   valorPagar -= valorDescontoFidelidade;
 
+  // Crédito do comprador (R$): abatido depois da Fidelidade, nunca deixa o valor negativo
+  const valorCredito = Math.min(Math.max(credito || 0, 0), valorPagar);
+  valorPagar -= valorCredito;
+
   const valorBaseComissao         = movLote.vlrtot * percen;
   const valorBaseComissaoVendedor = movLote.vlrtot * percen;
   const valorComissao         = movLote.comiss * percen;
@@ -602,6 +621,7 @@ function calcularValoresComprador(
     tipoDescontoFidelidade: tipoFid,
     descontoFidelidade: brutoFid,
     valorDescontoFidelidade,
+    valorCredito,
   };
 }
 
@@ -677,7 +697,7 @@ export async function salvarComprador(
   } = calcularValoresComprador(movLote, d.percen, {
     tipo: d.tipoDescontoFidelidade ?? null,
     valor: d.descontoFidelidade ?? 0,
-  });
+  }, d.valorCredito ?? 0);
 
   await garantirColunaMovCompPisteiro();
   const r = await pool.request()
@@ -703,6 +723,7 @@ export async function salvarComprador(
     .input('tipoDescontoFidelidade',      sql.Char(1), d.tipoDescontoFidelidade ?? null)
     .input('descontoFidelidade',          sql.Decimal(18, 2), d.descontoFidelidade ?? 0)
     .input('valorDescontoFidelidade',     sql.Decimal(18, 2), valorDescontoFidelidade)
+    .input('valorCredito',                sql.Decimal(18, 2), d.valorCredito || 0)
     .query(`
       INSERT INTO MOVIMENTO_COMPRADOR
         (IDMOV,IDMOVLOTE,IDLEILAO,CODNOT,IDCLI,IDCONDPAGTO,PERCEN,
@@ -710,7 +731,7 @@ export async function salvarComprador(
          VALORCOMISSAOVENDEDOR,COMISSAOVENDEDOR,
          VALORBASECOMISSAO,VALORBASECOMISSAOVENDEDOR,
          FORMA_PAGAMENTO,ID_PROPRIEDADE,ID_PISTEIRO,
-         TIPO_DESCONTO_FIDELIDADE,DESCONTO_FIDELIDADE,VALOR_DESCONTO_FIDELIDADE)
+         TIPO_DESCONTO_FIDELIDADE,DESCONTO_FIDELIDADE,VALOR_DESCONTO_FIDELIDADE,VALOR_CREDITO)
       OUTPUT INSERTED.ID
       VALUES
         (@idMov,@idMovLote,@idLeilao,@codnot,@idCli,@idCondPagto,@percen,
@@ -718,7 +739,7 @@ export async function salvarComprador(
          @valorComissaoVendedor,@comissaoVendedor,
          @valorBaseComissao,@valorBaseComissaoVendedor,
          @formaPagamento,@idPropriedade,@idPisteiro,
-         @tipoDescontoFidelidade,@descontoFidelidade,@valorDescontoFidelidade)
+         @tipoDescontoFidelidade,@descontoFidelidade,@valorDescontoFidelidade,@valorCredito)
     `);
 
   const idComp = r.recordset[0].ID;
@@ -742,8 +763,9 @@ export async function atualizarComprador(
   } = calcularValoresComprador(movLote, d.percen, {
     tipo: d.tipoDescontoFidelidade ?? null,
     valor: d.descontoFidelidade ?? 0,
-  });
+  }, d.valorCredito ?? 0);
 
+  await garantirColunaMovCompPisteiro();
   await pool.request()
     .input('id',                          sql.Int,     idComp)
     .input('idCondPagto',                 sql.Int,     d.idCondPagto)
@@ -763,6 +785,7 @@ export async function atualizarComprador(
     .input('tipoDescontoFidelidade',      sql.Char(1), d.tipoDescontoFidelidade ?? null)
     .input('descontoFidelidade',          sql.Decimal(18, 2), d.descontoFidelidade ?? 0)
     .input('valorDescontoFidelidade',     sql.Decimal(18, 2), valorDescontoFidelidade)
+    .input('valorCredito',                sql.Decimal(18, 2), d.valorCredito || 0)
     .query(`
       UPDATE MOVIMENTO_COMPRADOR SET
         IDCONDPAGTO=@idCondPagto, PERCEN=@percen,
@@ -772,7 +795,7 @@ export async function atualizarComprador(
         VALORBASECOMISSAO=@valorBaseComissao, VALORBASECOMISSAOVENDEDOR=@valorBaseComissaoVendedor,
         FORMA_PAGAMENTO=@formaPagamento, ID_PROPRIEDADE=@idPropriedade, ID_PISTEIRO=@idPisteiro,
         TIPO_DESCONTO_FIDELIDADE=@tipoDescontoFidelidade, DESCONTO_FIDELIDADE=@descontoFidelidade,
-        VALOR_DESCONTO_FIDELIDADE=@valorDescontoFidelidade
+        VALOR_DESCONTO_FIDELIDADE=@valorDescontoFidelidade, VALOR_CREDITO=@valorCredito
       WHERE ID=@id
     `);
 
@@ -958,7 +981,11 @@ async function gerarParcelasSemProtecao(p: GerarParcelasParams): Promise<void> {
   }
   valorDescontoFidelidade = Math.min(valorDescontoFidelidade, valorBaseDescontos - valorDescontoCondicao);
 
-  let pValorPagar = valorBaseDescontos - valorDescontoCondicao - valorDescontoFidelidade;
+  // Crédito do comprador (R$), abatido depois da Fidelidade e limitado ao que sobra
+  const valorCredito = Math.min(Math.max(p.pValorCredito || 0, 0),
+    valorBaseDescontos - valorDescontoCondicao - valorDescontoFidelidade);
+
+  let pValorPagar = valorBaseDescontos - valorDescontoCondicao - valorDescontoFidelidade - valorCredito;
 
   {
     const valorDescontoTotal = valorDescontoLote + valorDescontoCondicao;
@@ -1176,6 +1203,7 @@ export async function salvarPropriedadeComprador(
 
 export async function dadosFatura(idMov: number) {
   await garantirColunaAvalistaObrigatorio();
+  await garantirColunaMovCompPisteiro(); // também cria VALOR_CREDITO
   const pool = await getPool();
 
   const rMov = await pool.request().input('id', sql.Int, idMov).query(`
@@ -1212,7 +1240,7 @@ export async function dadosFatura(idMov: number) {
     SELECT MC.ID, MC.IDCLI, MC.IDMOVLOTE, MC.PERCEN, MC.VALORORIGINAL, MC.VALORPAGAR,
            MC.VALORDESCONTO, MC.VALORCOMISSAO, MC.COMISSAO, MC.FORMA_PAGAMENTO,
            MC.VALORCOMISSAOVENDEDOR, MC.COMISSAOVENDEDOR,
-           MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE,
+           MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE, MC.VALOR_CREDITO,
            MC.IDCONDPAGTO,
            C.NOMEXX, C.CPFXXX, C.CNPJXX, C.ENDERE, C.BAIRRO, C.CEPXXX, C.EMAILX,
            -- primeiro telefone preenchido (há cliente só com Celular 2 ou comercial)
@@ -1324,6 +1352,7 @@ export async function dadosFatura(idMov: number) {
       tipoDescontoFidelidade:  c.TIPO_DESCONTO_FIDELIDADE,
       descontoFidelidade:      c.DESCONTO_FIDELIDADE,
       valorDescontoFidelidade: c.VALOR_DESCONTO_FIDELIDADE,
+      valorCredito:            Number(c.VALOR_CREDITO) || 0,
       formaPagamento: c.FORMA_PAGAMENTO,
       desfin:         c.DESFIN,
       qtdparCond:     c.COND_QTDPAR != null ? Number(c.COND_QTDPAR) : null,
@@ -1365,6 +1394,7 @@ export interface FaturaUnificadaLote {
   valorPagar: number;
   valorDesconto: number;
   valorDescontoFidelidade: number;
+  valorCredito: number;
   tipoDescontoFidelidade: 'P' | 'V' | null;
   descontoFidelidade: number;
   valorComissao: number;
@@ -1425,6 +1455,7 @@ export interface FaturaUnificadaGrupo {
     totalComissao: number;
     totalDesconto: number;
     totalDescontoFidelidade: number;
+    totalCredito: number;
     totalComissaoVendedor: number;
     totalLiquidoVendedor: number;
   };
@@ -1432,6 +1463,7 @@ export interface FaturaUnificadaGrupo {
 
 export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnificada = 'par'): Promise<FaturaUnificadaGrupo[]> {
   if (!ids.length) return [];
+  await garantirColunaMovCompPisteiro(); // também cria VALOR_CREDITO
   const pool = await getPool();
   const req = pool.request();
   const placeholders = ids.map((id, i) => { req.input(`id${i}`, sql.Int, id); return `@id${i}`; });
@@ -1441,7 +1473,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
     SELECT MC.ID, MC.IDMOV, MC.IDMOVLOTE, MC.IDCLI, MC.PERCEN, MC.VALORORIGINAL, MC.VALORPAGAR,
            MC.VALORDESCONTO, MC.VALORCOMISSAO, MC.COMISSAO, MC.FORMA_PAGAMENTO, MC.IDCONDPAGTO,
            MC.VALORCOMISSAOVENDEDOR, MC.COMISSAOVENDEDOR,
-           MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE,
+           MC.TIPO_DESCONTO_FIDELIDADE, MC.DESCONTO_FIDELIDADE, MC.VALOR_DESCONTO_FIDELIDADE, MC.VALOR_CREDITO,
            M.IDLEILAO, M.CODNOT, M.DATLAN,
            LEI.LEILAO, LEI.DATLEI, LEI.LEILOE,
            CIDLEI.CIDADE AS CIDADE_LEILAO, CIDLEI.ESTADO AS ESTADO_LEILAO,
@@ -1526,7 +1558,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
         lotes: [],
         totais: {
           totalCompra: 0, totalAVista: 0, totalPromissorias: 0, totalSinal: 0, totalComissao: 0, totalDesconto: 0,
-          totalDescontoFidelidade: 0,
+          totalDescontoFidelidade: 0, totalCredito: 0,
           totalComissaoVendedor: 0, totalLiquidoVendedor: 0,
         },
       });
@@ -1591,6 +1623,7 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
       catego: r.CATEGO, descricaoRaca: r.DESCRICAORACA, especies: r.ESPECIES, qtdxxx: r.QTDXXX,
       valorOriginal, valorPagar,
       valorDesconto: r.VALORDESCONTO || 0, valorDescontoFidelidade: r.VALOR_DESCONTO_FIDELIDADE || 0,
+      valorCredito: Number(r.VALOR_CREDITO) || 0,
       tipoDescontoFidelidade: r.TIPO_DESCONTO_FIDELIDADE ?? null, descontoFidelidade: r.DESCONTO_FIDELIDADE || 0,
       valorComissao: r.VALORCOMISSAO || 0, comissao: r.COMISSAO || 0,
       formaPagamento: r.FORMA_PAGAMENTO, desfin: r.DESFIN, qtdparCond,
@@ -1603,11 +1636,12 @@ export async function dadosFaturaUnificada(ids: number[], modo: ModoFaturaUnific
     grupo.totais.totalComissao += r.VALORCOMISSAO || 0;
     grupo.totais.totalDesconto += r.VALORDESCONTO || 0;
     grupo.totais.totalDescontoFidelidade += r.VALOR_DESCONTO_FIDELIDADE || 0;
+    grupo.totais.totalCredito            += Number(r.VALOR_CREDITO) || 0;
     grupo.totais.totalSinal        += valorSinal;
     grupo.totais.totalPromissorias += temParcelamentoGerado ? (valorPagar - valorSinal) : 0;
     if (aVista) grupo.totais.totalAVista += valorPagar;
     grupo.totais.totalComissaoVendedor += r.VALORCOMISSAOVENDEDOR || 0;
-    grupo.totais.totalLiquidoVendedor  += valorOriginal - (r.VALORCOMISSAOVENDEDOR || 0) - (r.VALORDESCONTO || 0) - (r.VALOR_DESCONTO_FIDELIDADE || 0);
+    grupo.totais.totalLiquidoVendedor  += valorOriginal - (r.VALORCOMISSAOVENDEDOR || 0) - (r.VALORDESCONTO || 0) - (r.VALOR_DESCONTO_FIDELIDADE || 0) - (Number(r.VALOR_CREDITO) || 0);
 
     if (idContraparte != null) {
       const mapaContrapartes = contrapartesPorGrupo.get(chave)!;

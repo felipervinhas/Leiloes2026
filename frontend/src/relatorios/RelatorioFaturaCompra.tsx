@@ -77,6 +77,7 @@ export interface FaturaData {
     valorDescontoFidelidade?: number;
     tipoDescontoFidelidade?: 'P' | 'V' | null;
     descontoFidelidade?: number;
+    valorCredito?: number;
     valorComissao?: number;
     comissao?: number;
     valorComissaoVendedor?: number;
@@ -459,6 +460,7 @@ function SecaoComprador({ comp, index, variante }: { comp: FaturaData['comprador
           )}
           <InfoItem label="Desconto" value={fmtR(comp.valorDesconto)} style={s.acertoValorRed} />
           <InfoItem label="Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} style={s.acertoValorRed} />
+          {(comp.valorCredito || 0) > 0 && <InfoItem label="Crédito" value={fmtR(comp.valorCredito)} style={s.acertoValorRed} />}
           <InfoItem label="Valor Líquido" value={fmtR(comp.valorPagar)} style={s.acertoValorGreen} />
         </View>
       </View>
@@ -542,7 +544,7 @@ function TotaisERecibos({ comp, variante }: { comp: FaturaData['compradores'][0]
 
   if (variante === 'vendedor') {
     const comissaoVen = comp.valorComissaoVendedor || 0;
-    const liquido = valorOriginal - comissaoVen - (comp.valorDesconto || 0) - (comp.valorDescontoFidelidade || 0);
+    const liquido = valorOriginal - comissaoVen - (comp.valorDesconto || 0) - (comp.valorDescontoFidelidade || 0) - (comp.valorCredito || 0);
     return (
       <View wrap={false} style={s.acertoBox}>
         <Text style={[s.secLabel, { marginBottom: 6 }]}>Totais</Text>
@@ -550,6 +552,7 @@ function TotaisERecibos({ comp, variante }: { comp: FaturaData['compradores'][0]
           <InfoItem label="Total Vendido" value={fmtR(valorOriginal)} />
           <InfoItem label="Total Comissão do Vendedor" value={fmtR(comissaoVen)} />
           <InfoItem label="Total Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} />
+          {(comp.valorCredito || 0) > 0 && <InfoItem label="Total Crédito" value={fmtR(comp.valorCredito)} />}
           <InfoItem label="Total Líquido ao Vendedor" value={fmtR(liquido)} />
         </View>
       </View>
@@ -568,6 +571,7 @@ function TotaisERecibos({ comp, variante }: { comp: FaturaData['compradores'][0]
           <InfoItem label="Total da Comissão" value={fmtR(comissao)} />
           <InfoItem label="Total Desconto p/ Pagto. à Vista" value={fmtR(comp.valorDesconto)} />
           <InfoItem label="Total Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} />
+          {(comp.valorCredito || 0) > 0 && <InfoItem label="Total Crédito" value={fmtR(comp.valorCredito)} />}
         </View>
       </View>
       {valorSinal > 0.01 ? (

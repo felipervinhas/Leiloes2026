@@ -1595,6 +1595,7 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
         idPisteiro:      vals.idPisteiro ?? null,
         tipoDescontoFidelidade: vals.tipoDescontoFidelidade ?? null,
         descontoFidelidade:     vals.descontoFidelidade ?? 0,
+        valorCredito:           vals.valorCredito ?? 0,
       };
       if (compEditando) {
         await api.put(`/vendas/${movId}/compradores/${compEditando.id}`, payload);
@@ -1623,6 +1624,7 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
       idPisteiro:     comp.idPisteiro,
       tipoDescontoFidelidade: comp.tipoDescontoFidelidade ?? null,
       descontoFidelidade:     comp.descontoFidelidade ?? 0,
+      valorCredito:           comp.valorCredito ?? 0,
     });
   };
 
@@ -1630,7 +1632,7 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
     setCompEditando(null);
     setCondicaoSel(null);
     setClientes([]);
-    form2.resetFields(['idCli', 'idCondPagto', 'percen', 'formaPagamento', 'idPropriedade', 'idPisteiro', 'tipoDescontoFidelidade', 'descontoFidelidade']);
+    form2.resetFields(['idCli', 'idCondPagto', 'percen', 'formaPagamento', 'idPropriedade', 'idPisteiro', 'tipoDescontoFidelidade', 'descontoFidelidade', 'valorCredito']);
     setPropriedadesComprador([]);
     aplicarCondicaoPadraoLeilao();
   };
@@ -1743,6 +1745,10 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
     },
     {
       title: 'Desc. Fidelidade', dataIndex: 'valorDescontoFidelidade', width: 130, align: 'right' as const,
+      render: (v: number) => v > 0 ? <Text type="danger">- {fmt(v)}</Text> : '—',
+    },
+    {
+      title: 'Crédito', dataIndex: 'valorCredito', width: 120, align: 'right' as const,
       render: (v: number) => v > 0 ? <Text type="danger">- {fmt(v)}</Text> : '—',
     },
     {
@@ -2246,6 +2252,14 @@ function Wizard({ editId, leilaoInicial, onConcluir, onCancelar }: {
                       disabled={!tipoDescontoFidelidadeSel}
                       formatter={v => tipoDescontoFidelidadeSel === 'P' ? `${v}%` : `R$ ${v}`}
                       parser={v => Number(String(v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.')) as any} />
+                  </Form.Item>
+                </Col>
+                {/* Crédito do comprador (R$) abatido da compra, como a Fidelidade */}
+                <Col xs={12} sm={6} md={4}>
+                  <Form.Item name="valorCredito" label="Crédito (R$)" initialValue={0}
+                    tooltip="Saldo de crédito do comprador, abatido do valor da compra (depois da Fidelidade)">
+                    <InputNumber min={0} step={100} precision={2} decimalSeparator="," style={{ width: '100%' }}
+                      prefix="R$" />
                   </Form.Item>
                 </Col>
               </Row>

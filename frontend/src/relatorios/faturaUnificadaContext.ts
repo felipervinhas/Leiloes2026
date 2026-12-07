@@ -34,6 +34,7 @@ export interface FaturaUnificadaContexto {
   totalComissao: string;
   totalDesconto: string;
   totalDescontoFidelidade: string;
+  totalCredito: string;
   totalSinalExtenso: string;
   totalComissaoExtenso: string;
   totalComissaoVendedor: string;
@@ -84,6 +85,7 @@ export function montarContextoFaturaUnificada(
     totalComissao: fmtR(grupo.totais.totalComissao),
     totalDesconto: fmtR(grupo.totais.totalDesconto),
     totalDescontoFidelidade: fmtR(grupo.totais.totalDescontoFidelidade),
+    totalCredito: fmtR(grupo.totais.totalCredito || 0),
     totalSinalExtenso: valorExtenso(grupo.totais.totalSinal),
     totalComissaoExtenso: valorExtenso(grupo.totais.totalComissao),
     totalComissaoVendedor: fmtR(grupo.totais.totalComissaoVendedor),

@@ -351,6 +351,7 @@ function PromissoriaPDF({ dados, empresa, logoBase64 }: Props) {
               <InfoItem label="Valor Total"         value={fmtR(comp.valorOriginal)} style={s.acertoValBlue} />
               <InfoItem label="Desconto"            value={fmtR(comp.valorDesconto)} />
               <InfoItem label="Desconto Fidelidade" value={fmtR(comp.valorDescontoFidelidade)} />
+              {(comp.valorCredito || 0) > 0 ? <InfoItem label="Crédito" value={fmtR(comp.valorCredito)} /> : null}
               <InfoItem label="Valor Líquido"       value={fmtR(comp.valorPagar)} style={s.acertoValGreen} />
               {comp.percen != null && comp.percen !== 100 ? (
                 <InfoItem label="% do Lote" value={`${comp.percen}%`} />

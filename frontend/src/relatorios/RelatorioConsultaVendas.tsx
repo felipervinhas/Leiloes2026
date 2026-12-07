@@ -30,6 +30,7 @@ export interface VendaPDF {
   nomePisteiro?: string;
   valorDesconto?: number;
   valorDescontoFidelidade?: number;
+  valorCredito?: number;
   valorLiquido?: number;
   desfin?: string;
   defesa?: string;
@@ -43,6 +44,7 @@ export interface TotaisVendas {
   totalComissaoVendedor?: number;
   totalDesconto: number;
   totalDescontoFidelidade: number;
+  totalCredito?: number;
   totalLiquido: number;
   totalQtd: number;
   mediaGeral: number;
@@ -477,6 +479,17 @@ function ConsultaVendasPDF({
               {fmtR(totais.totalDescontoFidelidade)}
             </Text>
           </View>
+          {(totais.totalCredito || 0) > 0 ? (
+            <>
+              <View style={s.resumoSep} />
+              <View style={s.resumoItem}>
+                <Text style={s.resumoLabel}>Crédito</Text>
+                <Text style={[s.resumoValor, { color: ESCURO }]}>
+                  {fmtR(totais.totalCredito || 0)}
+                </Text>
+              </View>
+            </>
+          ) : null}
           <View style={s.resumoSep} />
           <View style={s.resumoItem}>
             <Text style={s.resumoLabel}>Valor Líquido</Text>

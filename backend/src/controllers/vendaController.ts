@@ -83,7 +83,7 @@ const normalizarTipoDescontoFidelidade = (v: unknown): 'P' | 'V' | null =>
 export const adicionarComprador = async (req: Request, res: Response) => {
   const idMov = Number(req.params.id);
   const { idCli, idCondPagto, percen, formaPagamento, idPropriedade, idPisteiro,
-          tipoDescontoFidelidade, descontoFidelidade } = req.body;
+          tipoDescontoFidelidade, descontoFidelidade, valorCredito } = req.body;
   if (!idCli || !idCondPagto) {
     return res.status(400).json({ error: 'idCli e idCondPagto são obrigatórios' });
   }
@@ -107,6 +107,7 @@ export const adicionarComprador = async (req: Request, res: Response) => {
     idPisteiro: idPisteiro ? Number(idPisteiro) : null,
     tipoDescontoFidelidade: normalizarTipoDescontoFidelidade(tipoDescontoFidelidade),
     descontoFidelidade: Number(descontoFidelidade) || 0,
+    valorCredito: Math.max(Number(valorCredito) || 0, 0),
   }, {
     id: mov.idLeilao, comcom: mov.comcom ?? 0, comven: mov.comven ?? 0,
     condic: mov.condic ?? 0, codnot: mov.codnot,
@@ -127,7 +128,7 @@ export const atualizarComprador = async (req: Request, res: Response) => {
   const idMov  = Number(req.params.id);
   const idComp = Number(req.params.idComp);
   const { idCondPagto, percen, formaPagamento, idPropriedade, idPisteiro,
-          tipoDescontoFidelidade, descontoFidelidade } = req.body;
+          tipoDescontoFidelidade, descontoFidelidade, valorCredito } = req.body;
   if (!idCondPagto) return res.status(400).json({ error: 'idCondPagto é obrigatório' });
 
   const lote = await svc.buscarLoteMovimento(idMov);
@@ -144,6 +145,7 @@ export const atualizarComprador = async (req: Request, res: Response) => {
     idPisteiro: idPisteiro ? Number(idPisteiro) : null,
     tipoDescontoFidelidade: normalizarTipoDescontoFidelidade(tipoDescontoFidelidade),
     descontoFidelidade: Number(descontoFidelidade) || 0,
+    valorCredito: Math.max(Number(valorCredito) || 0, 0),
   });
   await registrarLog((req as any).usuario, 'Alterar', 'Vendas', idMov);
   res.json({ ok: true });
@@ -209,6 +211,7 @@ export const gerarParcelas = async (req: Request, res: Response) => {
     pInvertValor:     Number(invertValor) || 0,
     pTipoDescontoFidelidade: comp.tipoDescontoFidelidade ?? null,
     pDescontoFidelidade:     comp.descontoFidelidade || 0,
+    pValorCredito:           comp.valorCredito || 0,
   });
 
   await registrarLog((req as any).usuario, 'Inserir', 'Vendas', idMov);

@@ -35,6 +35,7 @@ export const FATURA_UNIFICADA_CAMPOS: CampoDisponivel[] = [
   { grupo: 'Totais', key: 'totalComissao', label: 'Total da Comissão' },
   { grupo: 'Totais', key: 'totalDesconto', label: 'Total Desconto p/ Pagto. à Vista' },
   { grupo: 'Totais', key: 'totalDescontoFidelidade', label: 'Total Desconto Fidelidade' },
+  { grupo: 'Totais', key: 'totalCredito', label: 'Total Crédito' },
   { grupo: 'Totais', key: 'totalSinalExtenso', label: 'Total do Sinal (por extenso)' },
   { grupo: 'Totais', key: 'totalComissaoExtenso', label: 'Total da Comissão (por extenso)' },
   { grupo: 'Totais', key: 'totalComissaoVendedor', label: 'Total Comissão do Vendedor' },

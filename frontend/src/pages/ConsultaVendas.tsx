@@ -103,6 +103,7 @@ const COMPARADORES: Record<string, (a: any, b: any) => number> = {
   valorComissao:          (a, b) => cmpNumero(a.valorComissao, b.valorComissao),
   valorDesconto:          (a, b) => cmpNumero(a.valorDesconto, b.valorDesconto),
   valorDescontoFidelidade: (a, b) => cmpNumero(a.valorDescontoFidelidade, b.valorDescontoFidelidade),
+  valorCredito: (a, b) => cmpNumero(a.valorCredito, b.valorCredito),
   valorLiquido:           (a, b) => cmpNumero(a.valorLiquido, b.valorLiquido),
   desfin:                 (a, b) => cmpTexto(a.desfin, b.desfin),
   parcelaInicial:         (a, b) => cmpNumero(a.parcelaInicial, b.parcelaInicial),
@@ -175,7 +176,7 @@ export default function ConsultaVendas() {
   const { rz: rzCV } = useColumnWidths('consulta_vendas', {
     lotexx: 70, leilao: 160, datlei: 100, deslot: 180, descricaoRaca: 120, especies: 90, rpxxx: 90, sbbxxx: 90,
     nomeVendedor: 160, nomeComprador: 160, qtdxxx: 70, pesoKg: 90, valorUnidade: 110, valorPagar: 120,
-    valorComissao: 110, valorDesconto: 110, valorDescontoFidelidade: 130, valorLiquido: 120, desfin: 130,
+    valorComissao: 110, valorDesconto: 110, valorDescontoFidelidade: 130, valorCredito: 110, valorLiquido: 120, desfin: 130,
     parcelaInicial: 110, primeiroVencimentoData: 110, datlan: 120, defesa: 100,
   });
 
@@ -434,6 +435,7 @@ export default function ConsultaVendas() {
     const totalLiquido    = lista.reduce((a, d) => a + (d.valorLiquido   || 0), 0);
     const totalDesconto   = lista.reduce((a, d) => a + (d.valorDesconto  || 0), 0);
     const totalDescontoFidelidade = lista.reduce((a, d) => a + (d.valorDescontoFidelidade || 0), 0);
+    const totalCredito = lista.reduce((a, d) => a + (d.valorCredito || 0), 0);
     const totalQtd        = lista.reduce((a, d) => a + (d.qtdxxx         || 0), 0);
     const mediaGeral      = totalQtd > 0 ? totalValor / totalQtd : 0;
     // Média por kg: valor ÷ kg. O kg de cada linha (pesoKg) já vem do backend pela
@@ -461,13 +463,13 @@ export default function ConsultaVendas() {
         return map.set(key, atual);
       }, new Map<string, MediaCategoria>()).values()
     ).sort((a, b) => a.categoria.localeCompare(b.categoria));
-    return { totalLotes, totalValor, totalComissao, totalComissaoVendedor, totalLiquido, totalDesconto, totalDescontoFidelidade, totalQtd, mediaGeral, mediaKgGeral, pesoTotalKg, mediasCategoria };
+    return { totalLotes, totalValor, totalComissao, totalComissaoVendedor, totalLiquido, totalDesconto, totalDescontoFidelidade, totalCredito, totalQtd, mediaGeral, mediaKgGeral, pesoTotalKg, mediasCategoria };
   }
 
   // Pisteiro só aparece como opção do PDF no banco que tem pisteiro cadastrado
   const colunasPdfDisponiveis = COLUNAS_CONSULTA_VENDAS.filter(c => c.key !== 'pisteiro' || pisteiros.length > 0);
 
-  const { totalLotes, totalValor, totalComissao, totalComissaoVendedor, totalLiquido, totalDesconto, totalDescontoFidelidade, totalQtd, mediaGeral, mediaKgGeral, pesoTotalKg, mediasCategoria } = calcularTotais(dados);
+  const { totalLotes, totalValor, totalComissao, totalComissaoVendedor, totalLiquido, totalDesconto, totalDescontoFidelidade, totalCredito, totalQtd, mediaGeral, mediaKgGeral, pesoTotalKg, mediasCategoria } = calcularTotais(dados);
 
   // Reordena os dados igual ao que o usuário escolheu clicando no cabeçalho da
   // tabela (sortField/sortOrder, capturado no onChange do Table), pra impressão
@@ -600,6 +602,9 @@ export default function ConsultaVendas() {
     { title: 'Desc. Fidelidade', dataIndex: 'valorDescontoFidelidade', ...rzCV('valorDescontoFidelidade'), align: 'right' as const,
       render: (v: number) => v > 0 ? <Text type="danger">- {fmt(v)}</Text> : '—',
       sorter: COMPARADORES.valorDescontoFidelidade },
+    { title: 'Crédito', dataIndex: 'valorCredito', ...rzCV('valorCredito'), align: 'right' as const,
+      render: (v: number) => v > 0 ? <Text type="danger">- {fmt(v)}</Text> : '—',
+      sorter: COMPARADORES.valorCredito },
     { title: 'Condição', dataIndex: 'desfin', ...rzCV('desfin'), ellipsis: true,
       sorter: COMPARADORES.desfin },
     { title: '1ª Parcela', dataIndex: 'parcelaInicial', ...rzCV('parcelaInicial'), align: 'right' as const, render: fmt,
@@ -764,6 +769,7 @@ export default function ConsultaVendas() {
             { title: 'Com. Vendedor',   value: totalComissaoVendedor, suffix: 'R$', color: '#faad14' },
             { title: 'Total Descontos', value: totalDesconto, suffix: 'R$', color: '#ff4d4f' },
             { title: 'Desc. Fidelidade', value: totalDescontoFidelidade, suffix: 'R$', color: '#ff4d4f' },
+            ...(totalCredito > 0 ? [{ title: 'Crédito', value: totalCredito, suffix: 'R$', color: '#ff4d4f' }] : []),
             { title: 'Valor Líquido',   value: totalLiquido,  suffix: 'R$', color: '#52c41a' },
             { title: labelMediaUnidade(dados[0]?.especies), value: mediaGeral,    suffix: 'R$', color: '#722ed1' },
             ...(mediaKgGeral > 0 ? [{ title: 'Total Kg', value: pesoTotalKg, suffix: 'kg', color: undefined }] : []),
@@ -988,7 +994,8 @@ export default function ConsultaVendas() {
                   <Table.Summary.Cell index={13} colSpan={2} />
                   <Table.Summary.Cell index={15} align="right">{fmt(totalDesconto)}</Table.Summary.Cell>
                   <Table.Summary.Cell index={16} align="right">{fmt(totalDescontoFidelidade)}</Table.Summary.Cell>
-                  <Table.Summary.Cell index={17} colSpan={5} />
+                  <Table.Summary.Cell index={17} align="right">{fmt(totalCredito)}</Table.Summary.Cell>
+                  <Table.Summary.Cell index={18} colSpan={5} />
                 </Table.Summary.Row>
               ) : null
             }

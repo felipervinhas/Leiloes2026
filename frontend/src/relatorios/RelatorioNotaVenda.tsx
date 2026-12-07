@@ -145,6 +145,7 @@ function NotaVendaPagina({ dados, comp, empresa, logoBase64 }: { dados: FaturaDa
           <View style={s.gridItem}><Text style={s.gridLabel}>Fidelidade</Text><Text style={s.gridValor}>{fmtFidelidade(comp.tipoDescontoFidelidade, comp.descontoFidelidade) || '—'}</Text></View>
           <View style={s.gridItem}><Text style={s.gridLabel}>Desconto</Text><Text style={s.gridValor}>{fmtR(comp.valorDesconto)}</Text></View>
           <View style={s.gridItem}><Text style={s.gridLabel}>Desc. Fidelidade</Text><Text style={s.gridValor}>{fmtR(comp.valorDescontoFidelidade)}</Text></View>
+          {(comp.valorCredito || 0) > 0 ? <View style={s.gridItem}><Text style={s.gridLabel}>Crédito</Text><Text style={s.gridValor}>{fmtR(comp.valorCredito)}</Text></View> : null}
           <View style={s.gridItem}><Text style={s.gridLabel}>Valor Total</Text><Text style={s.gridValor}>{fmtR(comp.valorOriginal ?? totalValor)}</Text></View>
           <View style={s.gridItem}><Text style={s.gridLabel}>Valor Líquido</Text><Text style={s.gridValor}>{fmtR(totalValor)}</Text></View>
         </View>

@@ -32,6 +32,7 @@ export interface FaturaUnificadaLote {
   valorDescontoFidelidade: number;
   tipoDescontoFidelidade?: 'P' | 'V' | null;
   descontoFidelidade?: number;
+  valorCredito?: number;
   valorComissao: number;
   comissao: number;
   formaPagamento?: string;
@@ -84,6 +85,7 @@ export interface FaturaUnificadaGrupo {
     totalComissao: number;
     totalDesconto: number;
     totalDescontoFidelidade: number;
+    totalCredito?: number;
     totalComissaoVendedor: number;
     totalLiquidoVendedor: number;
   };
@@ -534,6 +536,7 @@ function paginaFatura(
               <InfoItem label="Total Vendido" value={fmtR(grupo.totais.totalCompra)} />
               {mostrarComissao ? <InfoItem label="Total Comissão do Vendedor" value={fmtR(grupo.totais.totalComissaoVendedor)} /> : null}
               <InfoItem label="Total Desconto Fidelidade" value={fmtR(grupo.totais.totalDescontoFidelidade)} />
+              {(grupo.totais.totalCredito || 0) > 0 ? <InfoItem label="Total Crédito" value={fmtR(grupo.totais.totalCredito)} /> : null}
               <InfoItem label="Total Líquido ao Vendedor" value={fmtR(grupo.totais.totalLiquidoVendedor)} />
             </>
           ) : (
@@ -545,6 +548,7 @@ function paginaFatura(
               {mostrarComissao ? <InfoItem label="Total da Comissão" value={fmtR(grupo.totais.totalComissao)} /> : null}
               <InfoItem label="Total Desconto p/ Pagto. à Vista" value={fmtR(grupo.totais.totalDesconto)} />
               <InfoItem label="Total Desconto Fidelidade" value={fmtR(grupo.totais.totalDescontoFidelidade)} />
+              {(grupo.totais.totalCredito || 0) > 0 ? <InfoItem label="Total Crédito" value={fmtR(grupo.totais.totalCredito)} /> : null}
             </>
           )}
         </View>
